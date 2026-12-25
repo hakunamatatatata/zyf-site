@@ -1,145 +1,448 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-	<meta name="generator" content="Hugo 0.160.0">
-    <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="">
-<meta name="author" content="Your Name">
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>朱云飞 · 作品集｜UX/UI 设计师</title>
+  <meta name="description" content="朱云飞的作品集。UX/UI 设计师，关注用户体验、交互设计与视觉表达。收录 UX/UI 设计作品集、探索 / 逃离、二十四节气等作品与设计手记。">
+  <meta name="author" content="朱云飞">
+  <meta name="theme-color" content="#0c0b0a">
+  <link rel="canonical" href="https://www.zhuyunfei.com/">
 
-<title>朱云飞的作品集 · </title>
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="朱云飞 · 作品集｜UX/UI 设计师">
+  <meta property="og:description" content="做有用，也好看的设计。UX/UI 设计师朱云飞的作品集。">
+  <meta property="og:url" content="https://www.zhuyunfei.com/">
+  <meta property="og:image" content="https://www.zhuyunfei.com/assets/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="朱云飞的 UX/UI 设计作品集封面">
+  <meta name="twitter:card" content="summary_large_image">
 
-<link rel="canonical" href="http://zhuyunfei.com/">
+  <!-- Icons -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/img/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
 
+  <!-- Styles & early theme init (avoids flash) -->
+  <link rel="preload" as="image" href="assets/img/uxui-portfolio-cover.webp" type="image/webp">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      try {
+        var t = localStorage.getItem('zyf-theme');
+        if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="assets/js/main.js"></script>
 
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "朱云飞",
+    "url": "https://www.zhuyunfei.com/",
+    "jobTitle": "UX/UI 设计师",
+    "address": { "@type": "PostalAddress", "addressLocality": "深圳", "addressCountry": "CN" },
+    "knowsAbout": ["用户体验设计", "交互设计", "UI 设计", "视觉设计"],
+    "sameAs": ["https://www.zcool.com.cn/u/ZNTE4NDg5NDQ="]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="scroll-progress" aria-hidden="true"></div>
 
+  <!-- ============ Header ============ -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="朱云飞 · 回到首页">
+        <span class="brand-mark" aria-hidden="true">朱</span>
+        <span class="brand-name">朱云飞<small>UX / UI DESIGNER</small></span>
+      </a>
 
-  <link rel="stylesheet" href="/assets/css/home.min.9854bf85860be73d5158ec093043a84d3d3f082f801e4b375d8c786de97e301b.css" integrity="">
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#works" data-nav>作品</a>
+        <a href="#about" data-nav>关于</a>
+        <a href="#notes" data-nav>手记</a>
+        <a href="#contact" data-nav>联系</a>
+      </nav>
 
-
-
-
-  <link rel="preconnect" href="https://-dsn.algolia.net" crossorigin />
-  
-  <link rel="stylesheet" href="/css/component/docsearch.min.614fea5cfa814740238ac556e7a0d336d660b5bd2d325ce2c695ad8ba1ee3020.css" integrity=""/>
-
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/img/icon/favicon.ico">
-<link rel="icon" href="/img/icon/icon-16.png" sizes="16x16" type="image/png">
-<link rel="icon" href="/img/icon/icon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/img/icon/icon-180.png" sizes="180x180">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
-
-
-
-  </head>
-  <body>
-    <header id="site-header">
-  
-  <div id="site-header-brand">
-    <a href="/">朱云飞的作品集</a>
-  </div>
-
-  
-  <div id="site-header-controls">
-    
-    <div class="dropdown">
-      <button class="dropdown-btn" aria-haspopup="menu" aria-label="theme selector">
-        <i class="icon icon-brightness"></i>
-        <i class="icon icon-select"></i>
+      <button class="theme-toggle" type="button" aria-label="切换到浅色模式" title="切换到浅色模式">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+        </svg>
       </button>
-      <ul role="menu" class="dropdown-menu">
-        <li role="menuitem"><button class="color-scheme" data-value="light"><i class="icon icon-light-mode"></i> Light</button></li>
-        <li role="menuitem"><button class="color-scheme" data-value="dark"><i class="icon icon-dark-mode"></i> Dark &nbsp;</button></li>
-        <li role="menuitem"><button class="color-scheme" data-value="night"><i class="icon icon-night-mode"></i> Night</button></li>
-      </ul>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ Hero ============ -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow" data-reveal><span class="eyebrow-dot" aria-hidden="true"></span>UX / UI DESIGNER · SHENZHEN</p>
+
+          <h1 class="hero-title" id="hero-title" data-reveal style="--delay:.06s">
+            <span class="hero-char">朱</span><span class="hero-char">云</span><span class="hero-char">飞</span>
+          </h1>
+
+          <p class="hero-sub" data-reveal style="--delay:.12s">
+            <span class="hero-sub-cn">作品集</span>
+            <span class="hero-sub-line" aria-hidden="true"></span>
+            <span class="hero-sub-en"><em>Portfolio</em> · 2015—2026</span>
+          </p>
+
+          <p class="hero-lede" data-reveal style="--delay:.18s">做有用，也好看的设计。<br>在体验与视觉之间，把复杂变简单。</p>
+
+          <div class="hero-actions" data-reveal style="--delay:.24s">
+            <a class="btn btn--solid" href="#works">
+              查看精选作品
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+            </a>
+            <a class="btn btn--text" href="https://www.zcool.com.cn/u/ZNTE4NDg5NDQ=" target="_blank" rel="noopener noreferrer">
+              站酷主页
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-visual" data-reveal style="--delay:.16s">
+          <figure class="hero-figure">
+            <img src="assets/img/uxui-portfolio-cover.webp" width="1280" height="720" alt="书架前的光影中，一本发光的《作品集》——朱云飞的 UX/UI 设计作品集封面" fetchpriority="high">
+          </figure>
+
+          <div class="hero-stamp" aria-hidden="true">
+            <svg class="stamp-ring" viewBox="0 0 200 200">
+              <defs>
+                <path id="stamp-circle" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/>
+              </defs>
+              <text>
+                <textPath href="#stamp-circle" startOffset="0">SELECTED WORKS · 2015—2026 · PORTFOLIO · </textPath>
+              </text>
+            </svg>
+            <span class="stamp-core">✦</span>
+          </div>
+
+          <p class="hero-caption"><span>精选封面</span> UX/UI Design Portfolio</p>
+        </div>
+      </div>
+
+      <a class="hero-scroll" href="#works" aria-label="向下滚动，查看精选作品">
+        <span>SCROLL TO EXPLORE</span>
+        <i aria-hidden="true"></i>
+      </a>
+    </section>
+
+    <!-- ============ Marquee ============ -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span class="marquee-group">UX DESIGN <i>✦</i> UI DESIGN <i>✦</i> INTERACTION <i>✦</i> VISUAL DESIGN <i>✦</i> PROTOTYPING <i>✦</i></span>
+        <span class="marquee-group">UX DESIGN <i>✦</i> UI DESIGN <i>✦</i> INTERACTION <i>✦</i> VISUAL DESIGN <i>✦</i> PROTOTYPING <i>✦</i></span>
+      </div>
     </div>
 
-    
-    <div class="dropdown">
-      <button class="dropdown-btn" aria-haspopup="menu" aria-label="language selector">
-        <i class="icon icon-translate"></i>
-        <i class="icon icon-select"></i>
-      </button>
-      <ul role="menu" class="dropdown-menu">
-        
-          <li role="menuitem"><a href="#"></a></li>
-        
-      </ul>
-    </div>
-  </div>
+    <!-- ============ Works ============ -->
+    <section class="section works" id="works" aria-labelledby="works-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="section-label"><span class="section-index">01</span><span class="section-rule" aria-hidden="true"></span>SELECTED WORKS</p>
+          <div class="section-head-row">
+            <h2 class="section-title" id="works-title">精选作品<span class="accent-dot">.</span></h2>
+            <p class="section-intro">从 UX/UI、交互设计到品牌与视觉，<br>这里收录了不同阶段的作品。</p>
+          </div>
+        </header>
 
-  
-  <div id="site-header-menu">
-    <nav>
-      <ul>
-        
-        
-        
-          
-          <li><a href="/"  class="active">首页</a></li>
-        
-          
-          <li><a href="/portfolio/" >作品集</a></li>
-        
-          
-          <li><a href="/contact/" >联系我</a></li>
-        
-      </ul>
-    </nav>
-  </div>
+        <!-- Featured work -->
+        <article class="featured" data-reveal>
+          <a class="featured-media" href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer" aria-label="在站酷查看《UX/UI 设计作品集》完整作品">
+            <img src="assets/img/uxui-portfolio-cover.webp" width="1280" height="720" alt="《UX/UI 设计作品集》封面：一只手从书架中抽出发光的作品集" loading="lazy">
+            <span class="badge">FEATURED · 精选</span>
+            <span class="view-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+            </span>
+          </a>
 
-  
-  <div id="site-header-search"></div>
-</header>
-    
-<div id="site-main-content-wrapper">
-  <main>
-    <section class="cover">
-      <h1>朱云飞的作品集</h1>
-            <h2> 
+          <div class="featured-body">
+            <p class="work-meta"><span>01 / 04</span><span>2022 — 2026</span></p>
+            <h3 class="featured-title">UX/UI 设计作品集</h3>
+            <p class="featured-en">UX / UI Design Portfolio</p>
+            <p class="featured-desc">一份完整的 UX/UI 设计作品集：从用户体验与交互策略，到界面与视觉的落地。记录在智能硬件、To B 与互联网产品方向的设计实践。</p>
 
-    <div class="github-buttons">
-  <a href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer">
-    ⭐ 立即欣赏 >
-  </a>
-</div></h2>
-      
-      
+            <ul class="tags" aria-label="作品标签">
+              <li>UX 设计</li>
+              <li>交互设计</li>
+              <li>视觉设计</li>
+              <li>作品集</li>
+            </ul>
+
+            <dl class="stats" aria-label="作品集在站酷的数据">
+              <div><dt>站酷浏览</dt><dd>35.9<small>万</small></dd></div>
+              <div><dt>站酷推荐</dt><dd>6,646</dd></div>
+              <div><dt>收录页面</dt><dd>55<small>页</small></dd></div>
+            </dl>
+
+            <a class="link-arrow" href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer">
+              在站酷查看完整作品
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </article>
+
+        <!-- More works -->
+        <div class="works-grid">
+          <article class="work-card" data-reveal>
+            <a class="work-link" href="https://www.zcool.com.cn/work/ZMjI5OTUxMDA=.html" target="_blank" rel="noopener noreferrer">
+              <div class="work-cover">
+                <img src="assets/img/work-escape.webp" width="560" height="414" alt="《探索 / 逃离》作品封面：深蓝星空中的小宇航员" loading="lazy">
+                <span class="work-year">2017</span>
+                <span class="work-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                </span>
+              </div>
+              <div class="work-body">
+                <p class="work-kicker">UI · 主题 / 皮肤</p>
+                <h3 class="work-title">探索 / 逃离</h3>
+                <p class="work-desc">以太空探索为主题的淘宝皮肤设计。离开地球之后，才开始思考这场出发的意义。</p>
+              </div>
+            </a>
+          </article>
+
+          <article class="work-card" data-reveal style="--delay:.08s">
+            <a class="work-link" href="https://www.zcool.com.cn/work/ZMjMyMjU1Njg=.html" target="_blank" rel="noopener noreferrer">
+              <div class="work-cover">
+                <img src="assets/img/work-solar.webp" width="1200" height="900" alt="《二十四节气 · 一窗知天下》物料展示：印有「小满」窗景标志的卡片与信纸" loading="lazy">
+                <span class="work-year">2017</span>
+                <span class="work-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                </span>
+              </div>
+              <div class="work-body">
+                <p class="work-kicker">平面 · 标志 / 品牌</p>
+                <h3 class="work-title">二十四节气 · 一窗知天下</h3>
+                <p class="work-desc">以「窗」为视觉线索的二十四节气标识设计，把传统时序装进一扇窗里。</p>
+              </div>
+            </a>
+          </article>
+
+          <article class="work-card" data-reveal style="--delay:.16s">
+            <a class="work-link" href="https://www.zcool.com.cn/work/ZNzA0NzE2NA==.html" target="_blank" rel="noopener noreferrer">
+              <div class="work-cover">
+                <img src="assets/img/work-horse.webp" width="1200" height="900" alt="《马儿，马儿》——一匹长着翅膀的绿色飞马标志" loading="lazy">
+                <span class="work-year">2015</span>
+                <span class="work-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                </span>
+              </div>
+              <div class="work-body">
+                <p class="work-kicker">平面 · 品牌</p>
+                <h3 class="work-title">马儿，马儿</h3>
+                <p class="work-desc">一匹长着翅膀的绿色小马，早期的品牌标志练习。</p>
+              </div>
+            </a>
+          </article>
+        </div>
+
+        <div class="works-foot" data-reveal>
+          <a class="link-arrow" href="https://www.zcool.com.cn/u/ZNTE4NDg5NDQ=" target="_blank" rel="noopener noreferrer">
+            更多作品在站酷
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
+        </div>
+
+        <!-- Inside the portfolio: image excerpts (lightbox) -->
+        <div class="spreads" aria-labelledby="spreads-title">
+          <header class="spreads-head" data-reveal>
+            <div>
+              <p class="eyebrow-sm">INSIDE THE PORTFOLIO</p>
+              <h3 class="spreads-title" id="spreads-title">作品集内页选摘</h3>
+            </div>
+            <p class="spreads-hint">点击图片放大 · 4 页</p>
+          </header>
+
+          <div class="spreads-grid">
+            <button class="spread" type="button" data-lightbox data-caption="站点勘测工具 · 交互与视觉设计" data-reveal>
+              <img src="assets/img/spread-survey.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：浅色背景上的「站点勘测工具」项目标题页" loading="lazy">
+              <span class="spread-no">01</span>
+              <span class="spread-cap">站点勘测工具<small>SITE SURVEY</small></span>
+            </button>
+
+            <button class="spread" type="button" data-lightbox data-caption="项目成果 · 120+ 份交互 / 视觉稿" data-reveal style="--delay:.08s">
+              <img src="assets/img/spread-outcome.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：深色背景上排列着大量界面稿，写着「完成 120+ 30+」" loading="lazy">
+              <span class="spread-no">02</span>
+              <span class="spread-cap">项目成果<small>OUTCOME</small></span>
+            </button>
+
+            <button class="spread" type="button" data-lightbox data-caption="OPPO INNO DAY 2021 · 活动视觉与体验" data-reveal style="--delay:.08s">
+              <img src="assets/img/spread-innoday.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：OPPO INNO DAY 2021 的浅色主视觉与界面" loading="lazy">
+              <span class="spread-no">03</span>
+              <span class="spread-cap">OPPO INNO DAY 2021<small>KEY VISUAL</small></span>
+            </button>
+
+            <button class="spread" type="button" data-lightbox data-caption="界面设计 · 多端体验" data-reveal style="--delay:.16s">
+              <img src="assets/img/spread-screens.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：深绿色调的活动 App 多端界面陈列" loading="lazy">
+              <span class="spread-no">04</span>
+              <span class="spread-cap">界面设计<small>UI · MULTI-SCREEN</small></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ About ============ -->
+    <section class="section about" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="section-label"><span class="section-index">02</span><span class="section-rule" aria-hidden="true"></span>ABOUT</p>
+          <div class="section-head-row">
+            <h2 class="section-title" id="about-title">关于我<span class="accent-dot">.</span></h2>
+            <p class="section-intro">一名 UX/UI 设计师。<br>现居深圳，自 2015 年起持续创作。</p>
+          </div>
+        </header>
+
+        <div class="about-grid">
+          <aside class="about-side" data-reveal aria-label="基本信息">
+            <figure class="portrait">
+              <img src="assets/img/avatar.jpg" width="160" height="160" alt="朱云飞的站酷头像：一幅龙猫简笔画" loading="lazy">
+            </figure>
+            <p class="portrait-cap">站酷 @哈库纳玛塔塔<br>头像 · 龙猫简笔画</p>
+
+            <ul class="facts">
+              <li><span>坐标</span><strong>深圳</strong></li>
+              <li><span>方向</span><strong>UX / UI · 交互设计</strong></li>
+              <li><span>领域</span><strong>智能硬件 · To B · 互联网产品</strong></li>
+              <li><span>创作始于</span><strong>2015</strong></li>
+            </ul>
+          </aside>
+
+          <div class="about-main">
+            <blockquote class="quote" data-reveal>
+              <p>“你好！欢迎阅读我的作品集！<br>互相交流学习，一起提升！”</p>
+              <footer>— 朱云飞 · 来自站酷作品集</footer>
+            </blockquote>
+
+            <div class="about-copy" data-reveal>
+              <p class="about-lead">你好，我是朱云飞。</p>
+              <p>我关注用户体验、交互设计与视觉表达，作品方向包括智能硬件、To B 与互联网产品。</p>
+              <p>这里收录了我从 2015 年至今不同阶段的作品与手记。欢迎交流，一起提升。</p>
+              <div class="about-links">
+                <a class="link-arrow" href="https://www.zcool.com.cn/u/ZNTE4NDg5NDQ=" target="_blank" rel="noopener noreferrer">
+                  在站酷找到我
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                </a>
+                <a class="link-arrow" href="mailto:zhuyunfei1994@live.com">
+                  发邮件给我
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Notes ============ -->
+    <section class="section notes" id="notes" aria-labelledby="notes-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="section-label"><span class="section-index">03</span><span class="section-rule" aria-hidden="true"></span>NOTES</p>
+          <div class="section-head-row">
+            <h2 class="section-title" id="notes-title">手记<span class="accent-dot">.</span></h2>
+            <p class="section-intro">关于网页与访客的系列文章，<br>记录阅读、思考与实践。</p>
+          </div>
+        </header>
+
+        <ol class="notes-list">
+          <li data-reveal>
+            <a href="https://www.zcool.com.cn/article/ZMzg5OTg4.html" target="_blank" rel="noopener noreferrer">
+              <span class="note-no">01</span>
+              <span class="note-title">以访客至上的网页设计（四）</span>
+              <span class="note-year">2016</span>
+              <span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+            </a>
+          </li>
+          <li data-reveal style="--delay:.06s">
+            <a href="https://www.zcool.com.cn/article/ZMzg5MTA4.html" target="_blank" rel="noopener noreferrer">
+              <span class="note-no">02</span>
+              <span class="note-title">以访客至上的网页设计（三）</span>
+              <span class="note-year">2016</span>
+              <span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+            </a>
+          </li>
+          <li data-reveal style="--delay:.12s">
+            <a href="https://www.zcool.com.cn/article/ZMzg4Mzcy.html" target="_blank" rel="noopener noreferrer">
+              <span class="note-no">03</span>
+              <span class="note-title">以访客至上的网页设计（二）</span>
+              <span class="note-year">2016</span>
+              <span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ Contact ============ -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="container contact-inner">
+        <p class="contact-eyebrow"><span>04</span><span class="contact-rule" aria-hidden="true"></span>GET IN TOUCH</p>
+        <h2 class="contact-title" id="contact-title">有想法？<br><em>一起聊聊。</em></h2>
+        <a class="contact-mail" href="mailto:zhuyunfei1994@live.com">
+          zhuyunfei1994@live.com
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <p class="contact-note">无论是项目合作，还是设计交流，都欢迎来信。</p>
+        <p class="contact-alt">也可以在站酷找到我 — <a href="https://www.zcool.com.cn/u/ZNTE4NDg5NDQ=" target="_blank" rel="noopener noreferrer">@哈库纳玛塔塔 ↗</a></p>
+      </div>
     </section>
   </main>
-</div>
 
-    
-    
+  <!-- ============ Footer ============ -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">© <span data-year>2026</span> 朱云飞. 保留所有权利.</p>
+      <nav class="footer-nav" aria-label="页脚导航">
+        <a href="#works">作品</a>
+        <a href="#about">关于</a>
+        <a href="#notes">手记</a>
+        <a href="#contact">联系</a>
+      </nav>
+      <a class="to-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
 
-
-
-
-
-
-<script type="text/javascript" src="/js/base.min.js"></script>
-
-
-
-  
-  <script src="/js/component/docsearch.min.js"></script>
-  <script type="application/javascript">
-      docsearch({
-          container: '#site-header-search',
-          appId: '',
-          indexName: '',
-          apiKey: '',
-      });
-  </script>
-
-
-<script type="application/javascript">
-    if('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js?2026-04-08')
-            .catch(function(err) {console.error('ServiceWorker registration failed: ', err);});
-    }
-</script>
-  </body>
+  <!-- ============ Lightbox ============ -->
+  <dialog class="lightbox" id="lightbox" aria-label="作品图片预览">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" type="button" aria-label="关闭预览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+      <figure class="lightbox-figure">
+        <img class="lightbox-img" alt="">
+        <figcaption class="lightbox-caption"></figcaption>
+      </figure>
+      <div class="lightbox-controls">
+        <button class="lightbox-btn lightbox-prev" type="button" aria-label="上一张">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <span>上一张</span>
+        </button>
+        <span class="lightbox-count">01 / 04</span>
+        <button class="lightbox-btn lightbox-next" type="button" aria-label="下一张">
+          <span>下一张</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </dialog>
+</body>
 </html>

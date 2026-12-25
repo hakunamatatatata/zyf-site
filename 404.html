@@ -1,138 +1,27 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="">
-<meta name="author" content="Your Name">
-
-<title>404 Page not found · 朱云飞的作品集</title>
-
-<link rel="canonical" href="http://zhuyunfei.com/404.html">
-
-
-
-
-  <link rel="stylesheet" href="/assets/css/docs.min.c79fa7e9ed960154dbc4281e06351f27da62cc0cb1d7a927c7892938423971f1.css" integrity="">
-
-
-
-
-  <link rel="preconnect" href="https://-dsn.algolia.net" crossorigin />
-  
-  <link rel="stylesheet" href="/css/component/docsearch.min.614fea5cfa814740238ac556e7a0d336d660b5bd2d325ce2c695ad8ba1ee3020.css" integrity=""/>
-
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/img/icon/favicon.ico">
-<link rel="icon" href="/img/icon/icon-16.png" sizes="16x16" type="image/png">
-<link rel="icon" href="/img/icon/icon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/img/icon/icon-180.png" sizes="180x180">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
-
-
-
-  
-
-  </head>
-  <body>
-    <header id="site-header">
-  
-  <div id="site-header-brand">
-    <a href="/">朱云飞的作品集</a>
-  </div>
-
-  
-  <div id="site-header-controls">
-    
-    <div class="dropdown">
-      <button class="dropdown-btn" aria-haspopup="menu" aria-label="theme selector">
-        <i class="icon icon-brightness"></i>
-        <i class="icon icon-select"></i>
-      </button>
-      <ul role="menu" class="dropdown-menu">
-        <li role="menuitem"><button class="color-scheme" data-value="light"><i class="icon icon-light-mode"></i> Light</button></li>
-        <li role="menuitem"><button class="color-scheme" data-value="dark"><i class="icon icon-dark-mode"></i> Dark &nbsp;</button></li>
-        <li role="menuitem"><button class="color-scheme" data-value="night"><i class="icon icon-night-mode"></i> Night</button></li>
-      </ul>
-    </div>
-
-    
-    <div class="dropdown">
-      <button class="dropdown-btn" aria-haspopup="menu" aria-label="language selector">
-        <i class="icon icon-translate"></i>
-        <i class="icon icon-select"></i>
-      </button>
-      <ul role="menu" class="dropdown-menu">
-        
-          <li role="menuitem"><a href="#"></a></li>
-        
-      </ul>
-    </div>
-  </div>
-
-  
-  <div id="site-header-menu">
-    <nav>
-      <ul>
-        
-        
-        
-          
-          <li><a href="/" >首页</a></li>
-        
-          
-          <li><a href="/portfolio/" >作品集</a></li>
-        
-          
-          <li><a href="/contact/" >联系我</a></li>
-        
-      </ul>
-    </nav>
-  </div>
-
-  
-  <div id="site-header-search"></div>
-</header>
-    
-<div id="site-main-content-wrapper">
-  <main>
-    <article id="article">
-      <h1>Page Not Found</h1>
-      <p>Sorry, but the page you were trying to view does not exist.</p>
-    </article>
-  </main>
-</div>
-
-    
-    
-
-
-
-
-
-
-<script type="text/javascript" src="/js/base.min.js"></script>
-
-
-
-  
-  <script src="/js/component/docsearch.min.js"></script>
-  <script type="application/javascript">
-      docsearch({
-          container: '#site-header-search',
-          appId: '',
-          indexName: '',
-          apiKey: '',
-      });
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 · 页面走失了 — 朱云飞</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('zyf-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
   </script>
-
-
-<script type="application/javascript">
-    if('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js?2026-04-08')
-            .catch(function(err) {console.error('ServiceWorker registration failed: ', err);});
-    }
-</script>
-  </body>
+</head>
+<body class="error-body">
+  <main class="error">
+    <p class="error-code">404 — PAGE NOT FOUND</p>
+    <h1>页面走失了。</h1>
+    <p>你要找的页面不在这里，可能已经被移走，或者地址写错了。</p>
+    <a class="btn btn--solid" href="/">回到首页
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </a>
+  </main>
+</body>
 </html>
