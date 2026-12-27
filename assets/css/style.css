@@ -1027,6 +1027,35 @@ html[data-theme="light"] .contact::before { -webkit-text-stroke-color: rgba(255,
 .to-top { display: inline-flex; align-items: center; gap: .45rem; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .12em; transition: color .3s ease; }
 .to-top:hover { color: var(--accent); }
 
+/* ---------- Visitor preferences ---------- */
+#stats-settings { border: 0; padding: 0; background: none; cursor: pointer; }
+#stats-settings:hover { color: var(--accent); }
+#stats-panel:not([open]) { display: none; }
+#stats-panel {
+  width: min(28rem, 92vw);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: .92rem;
+}
+#stats-panel::backdrop { background: rgba(6, 5, 4, .65); }
+#stats-panel h2 { font: 600 1.5rem var(--font-serif); }
+#stats-panel p:not(:empty) { margin-top: 1rem; color: var(--muted); }
+#stats-panel form, #stats-panel label { display: flex; align-items: center; gap: .6rem; }
+#stats-panel form { justify-content: space-between; margin-top: 1.5rem; }
+#stats-enabled { margin: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+#stats-panel button {
+  border: 0;
+  padding: .55rem 1.2rem;
+  border-radius: 2rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
 /* ---------- Lightbox ---------- */
 .lightbox {
   width: min(92vw, 1240px);
