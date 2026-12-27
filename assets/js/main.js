@@ -9,6 +9,30 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const themeMeta = document.querySelector('meta[name="theme-color"]');
 
+  // Keep the normal back-to-top action. A second tap opens the book.
+  document.querySelectorAll('.brand, #hero-title').forEach(el => {
+    let lastTouch = -Infinity;
+    const openBook = e => {
+      e.preventDefault();
+      location.assign(new URL('book/', document.baseURI));
+    };
+    el.title = '双击翻阅作品集';
+    el.style.touchAction = 'manipulation';
+    el.style.userSelect = 'none';
+    el.style.cursor = 'pointer';
+    el.addEventListener('dblclick', openBook);
+    el.addEventListener('pointerup', e => {
+      if (!e.isPrimary || e.pointerType === 'mouse') return;
+      if (e.timeStamp - lastTouch < 360) openBook(e);
+      lastTouch = e.timeStamp;
+    });
+    if (el.id === 'hero-title') {
+      el.tabIndex = 0;
+      el.setAttribute('aria-label', '朱云飞，按回车翻阅作品集');
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') openBook(e); });
+    }
+  });
+
   /* ---------- Theme toggle ---------- */
   const themeToggle = document.querySelector('.theme-toggle');
 
