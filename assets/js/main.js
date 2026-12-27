@@ -136,7 +136,10 @@
       triggers.forEach((trigger) => {
         trigger.addEventListener('click', () => {
           const source = trigger.querySelector('img');
-          if (source) window.open(source.currentSrc || source.src, '_blank', 'noopener');
+          if (source) {
+            window.open(source.currentSrc || source.src, '_blank', 'noopener');
+            trigger.dispatchEvent(new Event('portfolio:preview', { bubbles: true }));
+          }
         });
       });
       return;
@@ -163,6 +166,7 @@
       lightboxCaption.textContent = trigger.dataset.caption || '';
       lightboxCount.textContent = pad(current + 1) + ' / ' + pad(triggers.length);
       dialog.setAttribute('aria-label', '作品图片预览：' + (trigger.dataset.caption || ''));
+      trigger.dispatchEvent(new Event('portfolio:preview', { bubbles: true }));
     }
 
     function openLightbox(index) {
