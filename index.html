@@ -41,6 +41,8 @@
     })();
   </script>
   <script defer src="assets/js/main.js"></script>
+  <script defer src="assets/js/analytics-config.js"></script>
+  <script defer src="assets/js/track.js"></script>
 
   <script type="application/ld+json">
   {
@@ -166,7 +168,7 @@
 
         <!-- Featured work -->
         <article class="featured" data-reveal>
-          <a class="featured-media" href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer" aria-label="在站酷查看《UX/UI 设计作品集》完整作品">
+          <a class="featured-media" data-work="portfolio" href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer" aria-label="在站酷查看《UX/UI 设计作品集》完整作品">
             <img src="assets/img/uxui-portfolio-cover.webp" width="1280" height="720" alt="《UX/UI 设计作品集》封面：一只手从书架中抽出发光的作品集" loading="lazy">
             <span class="badge">FEATURED · 精选</span>
             <span class="view-circle" aria-hidden="true">
@@ -193,7 +195,7 @@
               <div><dt>收录页面</dt><dd>55<small>页</small></dd></div>
             </dl>
 
-            <a class="link-arrow" href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer">
+            <a class="link-arrow" data-work="portfolio" href="https://www.zcool.com.cn/work/ZNTk3NDY2NjA=.html" target="_blank" rel="noopener noreferrer">
               在站酷查看完整作品
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
             </a>
@@ -203,7 +205,7 @@
         <!-- More works -->
         <div class="works-grid">
           <article class="work-card" data-reveal>
-            <a class="work-link" href="https://www.zcool.com.cn/work/ZMjI5OTUxMDA=.html" target="_blank" rel="noopener noreferrer">
+            <a class="work-link" data-work="escape" href="https://www.zcool.com.cn/work/ZMjI5OTUxMDA=.html" target="_blank" rel="noopener noreferrer">
               <div class="work-cover">
                 <img src="assets/img/work-escape.webp" width="560" height="414" alt="《探索 / 逃离》作品封面：深蓝星空中的小宇航员" loading="lazy">
                 <span class="work-year">2017</span>
@@ -220,7 +222,7 @@
           </article>
 
           <article class="work-card" data-reveal style="--delay:.08s">
-            <a class="work-link" href="https://www.zcool.com.cn/work/ZMjMyMjU1Njg=.html" target="_blank" rel="noopener noreferrer">
+            <a class="work-link" data-work="solar" href="https://www.zcool.com.cn/work/ZMjMyMjU1Njg=.html" target="_blank" rel="noopener noreferrer">
               <div class="work-cover">
                 <img src="assets/img/work-solar.webp" width="1200" height="900" alt="《二十四节气 · 一窗知天下》物料展示：印有「小满」窗景标志的卡片与信纸" loading="lazy">
                 <span class="work-year">2017</span>
@@ -237,7 +239,7 @@
           </article>
 
           <article class="work-card" data-reveal style="--delay:.16s">
-            <a class="work-link" href="https://www.zcool.com.cn/work/ZNzA0NzE2NA==.html" target="_blank" rel="noopener noreferrer">
+            <a class="work-link" data-work="horse" href="https://www.zcool.com.cn/work/ZNzA0NzE2NA==.html" target="_blank" rel="noopener noreferrer">
               <div class="work-cover">
                 <img src="assets/img/work-horse.webp" width="1200" height="900" alt="《马儿，马儿》——一匹长着翅膀的绿色飞马标志" loading="lazy">
                 <span class="work-year">2015</span>
@@ -272,25 +274,25 @@
           </header>
 
           <div class="spreads-grid">
-            <button class="spread" type="button" data-lightbox data-caption="站点勘测工具 · 交互与视觉设计" data-reveal>
+            <button class="spread" type="button" data-lightbox="survey" data-caption="站点勘测工具 · 交互与视觉设计" data-reveal>
               <img src="assets/img/spread-survey.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：浅色背景上的「站点勘测工具」项目标题页" loading="lazy">
               <span class="spread-no">01</span>
               <span class="spread-cap">站点勘测工具<small>SITE SURVEY</small></span>
             </button>
 
-            <button class="spread" type="button" data-lightbox data-caption="项目成果 · 120+ 份交互 / 视觉稿" data-reveal style="--delay:.08s">
+            <button class="spread" type="button" data-lightbox="outcome" data-caption="项目成果 · 120+ 份交互 / 视觉稿" data-reveal style="--delay:.08s">
               <img src="assets/img/spread-outcome.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：深色背景上排列着大量界面稿，写着「完成 120+ 30+」" loading="lazy">
               <span class="spread-no">02</span>
               <span class="spread-cap">项目成果<small>OUTCOME</small></span>
             </button>
 
-            <button class="spread" type="button" data-lightbox data-caption="OPPO INNO DAY 2021 · 活动视觉与体验" data-reveal style="--delay:.08s">
+            <button class="spread" type="button" data-lightbox="innoday" data-caption="OPPO INNO DAY 2021 · 活动视觉与体验" data-reveal style="--delay:.08s">
               <img src="assets/img/spread-innoday.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：OPPO INNO DAY 2021 的浅色主视觉与界面" loading="lazy">
               <span class="spread-no">03</span>
               <span class="spread-cap">OPPO INNO DAY 2021<small>KEY VISUAL</small></span>
             </button>
 
-            <button class="spread" type="button" data-lightbox data-caption="界面设计 · 多端体验" data-reveal style="--delay:.16s">
+            <button class="spread" type="button" data-lightbox="screens" data-caption="界面设计 · 多端体验" data-reveal style="--delay:.16s">
               <img src="assets/img/spread-screens.webp" width="1280" height="720" alt="《UX/UI 设计作品集》内页：深绿色调的活动 App 多端界面陈列" loading="lazy">
               <span class="spread-no">04</span>
               <span class="spread-cap">界面设计<small>UI · MULTI-SCREEN</small></span>
@@ -365,7 +367,7 @@
 
         <ol class="notes-list">
           <li data-reveal>
-            <a href="https://www.zcool.com.cn/article/ZMzg5OTg4.html" target="_blank" rel="noopener noreferrer">
+            <a data-note="note4" href="https://www.zcool.com.cn/article/ZMzg5OTg4.html" target="_blank" rel="noopener noreferrer">
               <span class="note-no">01</span>
               <span class="note-title">以访客至上的网页设计（四）</span>
               <span class="note-year">2016</span>
@@ -373,7 +375,7 @@
             </a>
           </li>
           <li data-reveal style="--delay:.06s">
-            <a href="https://www.zcool.com.cn/article/ZMzg5MTA4.html" target="_blank" rel="noopener noreferrer">
+            <a data-note="note3" href="https://www.zcool.com.cn/article/ZMzg5MTA4.html" target="_blank" rel="noopener noreferrer">
               <span class="note-no">02</span>
               <span class="note-title">以访客至上的网页设计（三）</span>
               <span class="note-year">2016</span>
@@ -381,7 +383,7 @@
             </a>
           </li>
           <li data-reveal style="--delay:.12s">
-            <a href="https://www.zcool.com.cn/article/ZMzg4Mzcy.html" target="_blank" rel="noopener noreferrer">
+            <a data-note="note2" href="https://www.zcool.com.cn/article/ZMzg4Mzcy.html" target="_blank" rel="noopener noreferrer">
               <span class="note-no">03</span>
               <span class="note-title">以访客至上的网页设计（二）</span>
               <span class="note-year">2016</span>
@@ -416,10 +418,22 @@
         <a href="#about">关于</a>
         <a href="#notes">手记</a>
         <a href="#contact">联系</a>
+        <button type="button" id="stats-settings" aria-haspopup="dialog" hidden>访问统计</button>
       </nav>
       <a class="to-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
     </div>
   </footer>
+
+  <dialog id="stats-panel" aria-labelledby="stats-title" aria-describedby="stats-description">
+    <h2 id="stats-title">访问统计</h2>
+    <p id="stats-description">为了解哪些作品更受关注，本站用随机标识区分访客和访问，记录设备类型、来源类别、浏览与点击、滚动深度和停留时长。统计数据<span id="stats-host">由第三方 Supabase</span> 保存 90 天。</p>
+    <p>关闭后，这个浏览器会停止上报并清除本地统计标识。已上报的记录将在到期后删除。</p>
+    <p id="stats-notice" role="status"></p>
+    <form method="dialog">
+      <label><input type="checkbox" id="stats-enabled">允许访问统计</label>
+      <button>完成</button>
+    </form>
+  </dialog>
 
   <!-- ============ Lightbox ============ -->
   <dialog class="lightbox" id="lightbox" aria-label="作品图片预览">
