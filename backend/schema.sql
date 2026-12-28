@@ -73,6 +73,7 @@ declare
   received bigint;
   event_name text;
   event_target text;
+  event_place text;
 begin
   if jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text) > 1024 then
     raise sqlstate '22023' using message = 'Invalid event';
@@ -88,28 +89,50 @@ begin
     or payload->>'seconds' !~ '^[0-9]{1,5}$' or payload->>'seq' !~ '^[0-9]{1,8}$'
     or payload->>'device' not in ('desktop','tablet','mobile')
     or payload->>'source' not in ('direct','search','zcool','social','github','other','internal')
-    or payload->>'placement' not in ('hero','header','works','about','notes','contact','footer','lightbox','page')
+    or payload->>'placement' not in ('hero','header','works','about','notes','contact','footer','lightbox','page','book','lab')
   then
     raise sqlstate '22023' using message = 'Invalid event fields';
   end if;
 
   event_name := payload->>'name';
   event_target := payload->>'target';
+  event_place := payload->>'placement';
   if (payload->>'seconds')::integer > 86400
     or (event_name = 'page_view') <> (payload->>'seq' = '0')
-    or not (case event_name
-      when 'page_view'    then event_target = 'top'
-      when 'section_view' then event_target in ('works','about','notes','contact')
-      when 'scroll_depth' then event_target in ('25','50','75','100')
-      when 'work_click'   then event_target in ('portfolio','escape','solar','horse')
-      when 'preview_view' then event_target in ('survey','outcome','innoday','screens')
-      when 'note_click'   then event_target in ('note4','note3','note2')
-      when 'email_click'  then event_target = 'email'
-      when 'profile_click' then event_target = 'zcool'
-      when 'nav_click'    then event_target in ('top','works','about','notes','contact')
-      when 'theme_change' then event_target in ('dark','light')
-      when 'engagement'   then event_target = 'top'
-      else false end)
+    -- 仅接受固定枚举，禁止上报文件名、方案名、搜索词或设置值。
+    or not (case
+      when event_name in ('page_view','engagement') then
+        event_place = 'page' and event_target in ('top','book','lab')
+      when event_place = 'book' then case event_name
+        when 'nav_click' then event_target = 'top'
+        when 'book_page' then event_target ~ '^p(0[1-9]|[1-4][0-9]|5[0-5])$'
+        when 'book_action' then event_target in ('skip','continue','read','replay','contents','jump','zoom','full')
+        else false end
+      when event_place = 'lab' then case
+        when event_name = 'nav_click' then event_target = 'top'
+        when event_name = 'lab_action' then event_target in (
+          'ready','parts','air','fluid','heat','arrows','fans','load','zones','score','compare','explode',
+          'measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice')
+        when event_name = 'lab_preset' then event_target in ('photo','up','mix','front','back')
+        when event_name in ('lab_install','lab_remove') then event_target in (
+          'bottom1','bottom2','bottom3','top1','top2','rear','aux','tower','frontFan','centerFan',
+          'board','cpu','ramA','ramB','ssd','shield1','shield2','gpu','psu','bracket','atx','eps','mains',
+          'glass','front','frontFilter','top','topFilter','base','baseFilter','side','handle','feet','io',
+          'frame','slot1','slot2','slot3','slot4','slot5','slot6','slot7')
+        else false end
+      else case event_name
+        when 'section_view' then event_target in ('works','about','notes','contact')
+        when 'scroll_depth' then event_target in ('25','50','75','100')
+        when 'work_click'   then event_target in ('portfolio','escape','solar','horse')
+        when 'preview_view' then event_target in ('survey','outcome','innoday','screens')
+        when 'note_click'   then event_target in ('note4','note3','note2')
+        when 'email_click'  then event_target = 'email'
+        when 'profile_click' then event_target = 'zcool'
+        when 'nav_click'    then event_target in ('top','works','about','notes','contact')
+          or (event_target in ('book','lab') and event_place in ('hero','header','footer'))
+        when 'theme_change' then event_target in ('dark','light')
+        else false end
+      end)
   then
     raise sqlstate '22023' using message = 'Invalid event values';
   end if;
