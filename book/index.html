@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0c0a09">
   <title>纸上作品集 · 朱云飞</title>
   <link rel="icon" href="../assets/img/favicon-32.png">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=studio3">
   <link rel="modulepreload" href="./three.js">
   <script defer src="../assets/js/analytics-config.js"></script>
   <script defer src="../assets/js/track.js"></script>
-  <script type="module" src="./main.js"></script>
+  <script type="module" src="./main.js?v=studio3"></script>
 </head>
 <body data-mode="loading">
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -34,8 +34,60 @@
   <main>
     <section id="intro" aria-label="从书架抽出一本发光的书">
       <canvas id="stage"></canvas>
+      <div id="spread-size" aria-hidden="true"></div>
       <h1 lang="en">UX / UI<span>Design</span><span>Portfolio</span></h1>
-      <div id="loading" role="status"><span>正在打开书房</span><i></i></div>
+      <div id="loading" role="status">
+        <svg class="shelf" viewBox="0 0 220 190" aria-hidden="true">
+          <defs>
+            <radialGradient id="lamplight">
+              <stop stop-color="#ff8a34" stop-opacity=".32"/>
+              <stop offset="1" stop-color="#ff8a34" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="binding" x2="1" y2="0">
+              <stop stop-color="#ffc791"/>
+              <stop offset=".24" stop-color="#fff8e8"/>
+              <stop offset=".78" stop-color="#ffeac4"/>
+              <stop offset="1" stop-color="#ffab68"/>
+            </linearGradient>
+            <path id="gleam" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8Z"/>
+          </defs>
+          <g fill="#ffbe7d" stroke="none">
+            <use class="twinkle" href="#gleam" x="41" y="76"/>
+            <use class="twinkle" href="#gleam" x="166" y="49"/>
+            <circle cx="54" cy="56" r="1.3"/><circle cx="151" cy="66" r="1"/>
+          </g>
+          <g fill="#402619">
+            <rect x="33" y="102" width="18" height="68" rx="3"/>
+            <path d="M34 108h16m-16 3h16m-16 51h16m-16 3h16m-8-36 4 6-4 6-4-6Z"/>
+            <rect x="55" y="112" width="13" height="58" rx="2" fill="#241e19"/>
+            <path d="M56 119h11m-11 42h11m-5.5-35v12"/>
+          </g>
+          <g class="slide" fill="#291d16">
+            <rect x="95" y="108" width="22" height="62" rx="3"/>
+            <path d="M96 115h20m-20 3h20m-20 42h20m-20 3h20"/>
+            <circle cx="106" cy="137" r="5"/><circle cx="106" cy="137" r="1"/>
+            <rect x="121" y="101" width="14" height="69" rx="2" fill="#874021"/>
+            <path d="M122 108h12m-12 54h12m-6-47v13"/>
+          </g>
+          <g class="tidy" fill="#382419">
+            <rect x="139" y="104" width="19" height="66" rx="3"/>
+            <path d="M140 111h17m-17 49h17m-17 3h17m-12-44h7v16h-7Z"/>
+          </g>
+          <g class="tidy" fill="#271e18">
+            <rect x="162" y="114" width="12" height="56" rx="2"/>
+            <path d="M163 121h10m-10 41h10"/>
+          </g>
+          <g class="sort">
+            <ellipse cx="81.5" cy="134" rx="63" ry="81" fill="url(#lamplight)" stroke="none"/>
+            <rect x="72" y="98" width="19" height="72" rx="3" fill="url(#binding)" stroke="#fff1ca"/>
+            <path d="M73 105h17m-17 3h17m-17 52h17m-17 3h17" stroke="#ed7c34"/>
+            <use href="#gleam" x="81.5" y="132" fill="#ed641e" stroke="none"/>
+          </g>
+          <path d="M21 171h178m-169 5h160" stroke="#f5b578"/>
+          <path d="M39 177v5h10v-5m122 0v5h10v-5"/>
+        </svg>
+        <span>正在整理书架</span><i></i>
+      </div>
       <button id="continue">继续<svg><use href="#right"/></svg></button>
     </section>
     <section id="reader" aria-label="作品集阅读器" hidden>
