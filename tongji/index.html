@@ -61,8 +61,12 @@
         </div>
       </div>
       <div id="trial" hidden>
-        <span>全站数据库尚未连接。点击「试用作品集」后，这里会实时显示你在新标签页中的操作。刷新统计页后清空。</span>
-        <a id="tryLink" target="_blank" rel="noopener noreferrer">试用作品集<i data-icon="external"></i></a>
+        <span>尚未连接线上数据库。仅显示从这里打开的本机试用记录，刷新统计页后清空。</span>
+        <div>
+          <a id="tryLink" target="_blank" rel="noopener noreferrer">试用首页<i data-icon="external"></i></a>
+          <a id="tryBook" target="_blank" rel="noopener noreferrer">纸上作品集<i data-icon="external"></i></a>
+          <a id="tryLab" target="_blank" rel="noopener noreferrer">风道实验室<i data-icon="external"></i></a>
+        </div>
       </div>
       <div id="chips" hidden></div>
       <div id="overview">
@@ -82,8 +86,36 @@
             </div>
           </section>
           <section class="panel conversion">
-            <div class="panel-title"><h2>联系转化漏斗</h2><button class="quiet" id="funnelHelp" title="查看转化口径" aria-label="查看转化口径"><i data-icon="info"></i></button></div>
+            <div class="panel-title"><h2>首页联系转化漏斗</h2><button class="quiet" id="funnelHelp" title="查看转化口径" aria-label="查看转化口径"><i data-icon="info"></i></button></div>
             <div id="funnel"></div>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panel-title"><h2>各页表现</h2><small id="sessions"></small></div>
+          <div id="pages"></div>
+        </section>
+        <div class="equal">
+          <section class="panel activity">
+            <div class="panel-title"><h2>纸上作品集</h2>
+              <div class="segment small" aria-label="阅读排行">
+                <button data-book="bookPages" aria-pressed="true">书页</button>
+                <button data-book="bookActions" aria-pressed="false">操作</button>
+              </div>
+            </div>
+            <div class="highlights" id="reading"></div>
+            <div id="bookRanking"></div>
+          </section>
+          <section class="panel activity">
+            <div class="panel-title"><h2>风道实验室</h2>
+              <div class="segment small" aria-label="实验排行">
+                <button data-lab="labActions" aria-pressed="true">操作</button>
+                <button data-lab="labPresets" aria-pressed="false">预设</button>
+                <button data-lab="labInstalls" aria-pressed="false">装上</button>
+                <button data-lab="labRemoves" aria-pressed="false">拆下</button>
+              </div>
+            </div>
+            <div class="highlights" id="experiment"></div>
+            <div id="labRanking"></div>
           </section>
         </div>
         <div class="split">
@@ -107,7 +139,7 @@
             <div id="devices"></div>
           </section>
           <section class="panel">
-            <div class="panel-title"><h2>滚动深度</h2><small>到达该位置的浏览占比</small></div>
+            <div class="panel-title"><h2>首页滚动深度</h2><small>占首页浏览量的比例</small></div>
             <div id="depths"></div>
           </section>
         </div>
@@ -118,12 +150,14 @@
         <div class="raw-tools">
           <h2>事件明细 <small id="total"></small></h2>
           <label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="搜索内容或访客 ID" aria-label="搜索内容或访客 ID" maxlength="100"></label>
+          <select id="byPage" aria-label="所在页面"><option value="">全部页面</option></select>
           <select id="kind" aria-label="事件类型"><option value="">全部事件</option></select>
+          <select id="target" aria-label="事件内容" hidden><option value="">全部内容</option></select>
           <button class="primary" id="csv"><i data-icon="download"></i>导出 CSV</button>
         </div>
         <div class="scroll">
           <table>
-            <thead><tr><th>时间（北京时间）</th><th>事件</th><th>内容</th><th>位置</th><th>设备</th><th>来源</th><th>访客 ID</th><th>累计可见</th><th></th></tr></thead>
+            <thead><tr><th>时间（北京时间）</th><th>所在页面</th><th>事件</th><th>内容</th><th>位置</th><th>设备</th><th>来源</th><th>访客 ID</th><th>累计可见</th><th></th></tr></thead>
             <tbody id="records"></tbody>
           </table>
         </div>
@@ -163,7 +197,10 @@
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="panel-title"><h2 id="guideTitle">指标说明</h2><button data-close aria-label="关闭"><i data-icon="x"></i></button></div>
     <dl>
-      <dt>浏览量和访客数</dt><dd>每次打开或刷新首页计一次浏览（PV）。按随机浏览器标识去重计算访客（UV）。同一个人换设备、清除存储或标识到期后可能重复计数。统计页本身不计入。</dd>
+      <dt>浏览量和访客数</dt><dd>打开或刷新首页、纸上作品集或风道实验室各计一次浏览（PV）。全站访客数（UV）按随机浏览器标识跨页面去重，各页访客数按页去重。更换设备、清除存储或标识到期后可能重复计数。统计页本身不计入。</dd>
+      <dt>首页入口和互动</dt><dd>首页入口统计从首页打开纸上作品集或点击「做实验」的次数。点击入口与成功进入页面分开记录。互动统计操作次数，排除打开页面、停留、板块曝光、滚动深度、书页展示、进入阅读器及模型加载完成。</dd>
+      <dt>阅读深度</dt><dd>每个展示过书页的访客计为一名读者。人均页数按每位读者看到的不同页码计算。双页展示分别计数，重复翻阅增加展示次数。看到第 55 页即计入到达封底，包括从目录直接跳转。</dd>
+      <dt>风道实验室</dt><dd>模型加载完成计入就绪次数。切换视图、应用预设和拆装配件分别记录。不会收集方案名称、文件内容或具体温度。</dd>
       <dt>平均可见时长</dt><dd>按每次浏览上报的最大前台可见秒数取平均。后台时间不计，离开时未成功上报可能使数值偏低。</dd>
       <dt>联系意向</dt><dd>统计点击过邮箱的独立访客。联系率为这部分访客占全部访客的比例。无法判断是否发出邮件。</dd>
       <dt>联系转化漏斗</dt><dd>同一次会话中按顺序进入首页、浏览作品区、打开内页或跳转作品、点击邮箱。直接点开作品也算浏览作品区。中途跳过步骤的联系计入总意向。连续 30 分钟无活动后另计会话。</dd>
