@@ -1,16 +1,18 @@
 # 作品集统计服务
 
-网站由 GitHub Pages 托管，数据通过 Supabase Postgres 的两个 RPC 存取。统计表位于未公开的 private schema，启用行级安全并撤销浏览器角色的直接读写权限。请使用单独的 Supabase 项目。查看密钥只用于阅读，不能用于修改数据库配置。
+网站由 GitHub Pages 托管。Supabase Postgres 提供上报、登录、读取和退出四个 RPC。数据表位于未公开的 private schema，启用行级安全并撤销浏览器角色的直接读写权限。请使用单独的 Supabase 项目。
 
 ## 启用云端统计
 
-1. 在 Supabase 项目开启 Data API，只需暴露 public，保持 private 未公开。建议先启用 Cron 扩展。运行 [schema.sql](schema.sql)，它会拒绝覆盖同名的非本站表或函数。开启 Cron 后可重跑脚本以创建清理任务。
-2. 本地运行 `node backend/setup.mjs`。将终端输出的 SQL 在同一项目执行。SQL 仅含摘要。将脚本生成的查看密钥文件妥善保存在站外，避免提交、外发或放入网站目录。再次执行这一步会在应用新摘要时使旧密钥失效。
-3. 在 [analytics-config.js](../assets/js/analytics-config.js) 的 project 对象中填入项目 URL（https://项目标识.supabase.co，末尾无斜线）和 sb_publishable_ 开头的公开密钥。不要填写 secret、service_role、数据库密码或站长查看密钥。
+1. 在 Supabase 项目开启 Data API，只需暴露 public，保持 private 未公开。在 extensions 中启用 pgcrypto，建议启用 Cron 扩展。运行 [schema.sql](schema.sql)，它会拒绝覆盖同名的非本站表或函数。开启 Cron 后可重跑脚本以创建清理任务。
+2. 在 backend 目录运行 `npm install` 和 `node setup.mjs`，按提示输入四位数字密码。在同一项目的 SQL Editor 执行终端输出的 SQL。生成的 SQL 含加盐密码摘要，不要提交或分享。首次升级旧密钥登录也应执行这一步。以后只在改密码时重做，应用新摘要后旧密码、旧密钥和之前的会话立即失效。
+3. 在 [analytics-config.js](../assets/js/analytics-config.js) 的 project 对象中填入项目 URL（https://项目标识.supabase.co，末尾无斜线）和 sb_publishable_ 开头的公开密钥。不要填写 secret、service_role、数据库密码或站长密码。
 4. 发布后打开首页，访问 /tongji/，确认访客不能直接读取，站长解锁后能看到事件。若需暂停采集，将 project 两个值清空后重新发布。
 5. 配置完成后默认开启统计，识别 DNT 和 GPC。访客可以在首页、纸上作品集或风道实验室的「访问统计」关闭，删除本机统计标识。请结合实际受众确认隐私告知和同意方式。
 
-已经部署旧版统计库的项目需重新执行 [schema.sql](schema.sql) 后再更新网页，让写入接口接受新页面和操作。脚本保留现有记录和查看密钥，无须再次执行 setup.mjs。只更新静态文件不会自动配置或升级云端数据库，也不会补录过去的访问。
+重复执行 schema.sql 会保留现有记录和登录配置。只更新静态文件不会自动配置或升级云端数据库，也不会补录过去的访问。
+
+四位密码容易猜测。站长连续输错 5 次会暂停所有设备的新登录 15 分钟，继续输错会逐步延长至最多 8 小时。成功登录或 24 小时没有失败后，重新计算次数。已有会话仍然可用。登录后服务端签发 30 天的随机令牌，只保存令牌与当前密码摘要组合后的散列。手动退出会清除本机登录并撤销对应令牌。浏览器在 IndexedDB 中加密保存令牌，同源脚本仍可使用已登录会话。请避免引入不可信的脚本。
 
 ## 数据口径
 
