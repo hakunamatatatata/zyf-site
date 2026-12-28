@@ -1,7 +1,11 @@
 import * as T from './three.js';
 
-export const pauseAt = 115 / 30, duration = 246 / 30;
+export const pauseAt = 115 / 30, duration = 258 / 30;
 const clamp = v => Math.min(1, Math.max(0, v));
+function smooth(a,b,t) {
+  const k=clamp((t-a)/(b-a));
+  return k*k*(3-2*k);
+}
 function glowMap() {
   const c=document.createElement('canvas');
   c.width=c.height=256;
@@ -16,11 +20,14 @@ function glowMap() {
 export async function modelData(progress) {
   let done=0;
   const files=await Promise.all([0,1,2].map(async i=>{
-    const res=await fetch('./scene-'+i+'.txt?v=hand2');
+    const res=await fetch('./scene-'+i+'.txt?v=studio3');
     if(!res.ok)throw Error('场景资源未加载');
     const data=await res.text();
     progress(++done/4);
-    return Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+    if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data);
+    const raw=atob(data), part=new Uint8Array(raw.length);
+    for(let j=0;j<raw.length;j++)part[j]=raw.charCodeAt(j);
+    return part;
   }));
   const stream=new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'));
   const bytes=await new Response(stream).arrayBuffer();
@@ -36,6 +43,9 @@ export function project(canvas, gltf, timber) {
   const cam=scene.getObjectByName('Dolly');
   const volume=scene.getObjectByName('LightVolume');
   const desk=scene.getObjectByName('Desktop');
+  const shelves=scene.getObjectByName('Library');
+  const hand=scene.getObjectByName('HandGrip');
+  const footprint=document.querySelector('#spread-size');
   const printed=[];
   const wood=new T.CanvasTexture(timber);
   wood.colorSpace=T.SRGBColorSpace;
@@ -62,12 +72,29 @@ export function project(canvas, gltf, timber) {
     } else if (m.name==='SoftLeaf'||m.name==='IvoryLeather') {
       m.emissive.set(0xfff4dc);m.emissiveIntensity=.69;
       m.color.set(0xa99d8d);
+      if(o.name==='PageEdges')o.castShadow=false;
     } else if (m.name.startsWith('Hand')) {
-      // Cool the bounced light in the shadows and keep the fingertip highlights.
-      m.color.set(0x87959e);
-      m.roughness=.58;
-      m.normalScale.setScalar(.16);
+      // Vertex colours carry the warm pads, nail beds and cooler forearm.
+      // Soften the terminator with warm reflected light in the same pass.
+      m.color.set(0xa6b3bd);
+      m.roughness=.52;
+      m.side=0;
+      m.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          roughnessFactor -= .18*smoothstep(.79,.84,vColor.r);
+        `).replace('#include <opaque_fragment>',`
+          float edge = 1.0 - max(0.0,dot(normal,normalize(vViewPosition)));
+          float bounce = 0.035 + 0.29 * edge * edge;
+          outgoingLight += diffuseColor.rgb * vec3(1.0,0.60,0.43) * bounce;
+          outgoingLight += vec3(.047,.038,.03)*smoothstep(.15,.94,normal.y);
+          #include <opaque_fragment>
+        `);
+      };
     } else if(m.name.startsWith('Library')) {
+      // Static lettering and gilt lines can receive the book's shadow
+      // without redrawing thousands of tiny details into the depth map.
+      if(['LibraryBindings','LibraryGilt','LibraryPaper'].includes(m.name))o.castShadow=false;
       m.roughness=Math.max(.52,m.roughness);
       if (m.name==='LibraryPlaque') m.color.set(0xb6b2ab);
     }
@@ -106,43 +133,84 @@ export function project(canvas, gltf, timber) {
   const motes=new T.Points(dustGeo,new T.PointsMaterial({size:.018,opacity:.42,map:haze,color:0xffdda4,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   scene.add(motes);
-  let ratio;
+  let ratio,spreadHeight,rise,fullDpr,lastFrame=0,previousTime=-1,late=0,frames=0;
+  let quality=1;
   function resize(){
     const w=canvas.clientWidth||innerWidth, h=canvas.clientHeight||innerHeight;
     ratio=w/h; cam.aspect=ratio;
-    const dpr=Math.min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)));
-    renderer.setPixelRatio(dpr);
+    // Measure the same CSS rule as the reader, even while it is hidden.
+    const box=footprint?.getBoundingClientRect();
+    spreadHeight=(box?.width||Math.min(w*.87,h*1.46))*9/(16*h);
+    rise=(box?.height||5)/h;
+    fullDpr=Math.min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)));
+    renderer.setPixelRatio(fullDpr);
     renderer.setSize(w,h,false);
+    lastFrame=0;
+    late=frames=0;
   }
   resize();
   function render(t) {
+    // On sustained frame drops only, lower the moving image resolution
+    // once. Always restore the full-size cover for the pause and reader.
+    const now=performance.now();
+    if(quality===1 && lastFrame && t>previousTime && now-lastFrame<160 && !document.hidden){
+      if(now-lastFrame>32)late++;
+      if(++frames===12){
+        if(late>=3)quality=.8;
+        late=frames=0;
+      }
+    }
+    previousTime=t;
+    lastFrame=now;
+    const dpr=fullDpr*(t===pauseAt?1:quality);
+    if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr);
     mixer.setTime(Math.min(t,duration-.0001));
-    const movement=clamp((t-4.45)/2.15);
+    const movement=smooth(4.45,6.73,t);
     const binding=clamp((t-1.60)/1.68);
-    const bloom=clamp((t-6.94)/1.1);
+    const bloom=smooth(7.53,8.53,t);
+    const settle=smooth(7.39,8.22,t);
     const portrait=clamp((1.17-ratio)*1.95);
-    cam.fov=2*Math.atan(Math.max(.3266,(.271+.045*movement)/ratio))*180/Math.PI;
-    cam.updateProjectionMatrix();
+    // A level dolly moves above the spine. As the inside cover turns
+    // towards the desk, the illuminated spread takes on the reader's 16:9.
+    const lens=Math.max(.3266,(.271+.045*movement)/ratio);
+    const target=1.65/(spreadHeight*(cam.position.y+2.062));
+    // Allow headroom for the outer edge as it arcs towards the lens.
+    const sweep=smooth(6.86,7.47,t)*(1-smooth(7.51,8.14,t));
+    const tangent=lens+(target-lens)*settle+.046*sweep*(1-portrait);
+    cam.fov=2*Math.atan(tangent)*180/Math.PI;
+    volume.scale.x=1+((3.30*16/9)/4.438-1)*smooth(7.29,8.20,t);
+    hand.visible=t<7.55;
+    // Extend the table behind the book as the camera rises. Tall displays
+    // need more grain above the spine than the original set provides.
+    const travel=smooth(5.67,7.1,t);
+    const apron=Math.max(0,1.65/spreadHeight-3.04,5.2*portrait)*travel;
+    desk.scale.z=1+apron/4.95;
+    desk.scale.x=1+Math.max(0,1.65*ratio/spreadHeight-7.5)/9*travel;
+    shelves.position.z=-apron*1.45;
+    shelves.visible=t<7.1;
     // Reframe on narrow displays without changing the keyframed lens path.
     const shift=(.96*binding+.28)*portrait*(1-movement);
-    cam.setViewOffset(canvas.width,canvas.height,shift*canvas.width/(2*Math.tan(cam.fov*Math.PI/360)*ratio*10),
-                      -.03*portrait*canvas.height,canvas.width,canvas.height);
+    cam.setViewOffset(canvas.width,canvas.height,shift*canvas.width/(2*tangent*ratio*10),
+                      (rise*settle-.03*portrait*(1-settle))*canvas.height,canvas.width,canvas.height);
     motes.position.y=.14*t;
     motes.rotation.z=.024*t;
     motes.material.opacity=.42*(1-movement);
+    motes.visible=movement<1;
     const flicker=.97+.03*Math.sin(t*3.7);
-    bounced.intensity=(2.7+movement*1.9+bloom*13)*flicker;
-    emission.intensity=(.94+binding*1.75+movement*.28+bloom*8)*flicker;
+    bounced.intensity=(2.7+movement*1.32+bloom*7)*flicker;
+    emission.intensity=(.94+binding*1.45+movement*.28+bloom*6)*flicker;
     for(const [s,alpha] of veil){
-      s.material.opacity=alpha*(.65+.35*binding+bloom*.72);
-      s.material.depthTest=movement<.86;
+      // Cross the depth plane while the halo is faint to avoid hard seams.
+      s.material.depthTest=t<5.95;
+      const halo=1-smooth(5.35,5.95,t)+.65*smooth(5.95,6.61,t);
+      s.material.opacity=alpha*(.65+.35*binding+bloom*.6)*halo;
     }
     printed.forEach(mat=>mat.color.setScalar(.79+.21*binding+.46*bloom));
     key.position.set(1.5-3.55*movement,4.32+1.23*movement,4.2+1.38*movement);
     key.target.position.set(.42-.41*movement,-2.3*movement,.48+3.69*movement);
-    key.intensity=14+movement*78;
+    key.intensity=15+movement*47;
     fill.intensity=.066+.16*movement;
-    rim.intensity=.129+.12*movement;
+    rim.intensity=.17+.08*movement;
     desk.visible=true;
     renderer.render(scene,cam);
   }
