@@ -1,6 +1,7 @@
-import { DAY, labels, dateText, timeText, midnight, windowFor, readEvents, csvText, fmt } from './data.mjs';
+import { DAY, labels, dateText, timeText, midnight, windowFor, readEvents, csvText, fmt,
+  pageNames, eventPage, eventLabel, targetLabel } from './data.mjs';
 import { summarize } from './metrics.mjs';
-import { renderOverview, renderRanking, renderRecords, showDetail } from './views.mjs';
+import { renderOverview, renderRanking, renderRecords, renderActivity, showDetail } from './views.mjs';
 import { renderTrend } from './chart.mjs';
 
 const $ = id => document.getElementById(id);
@@ -10,6 +11,7 @@ let period = 7;
 let range;
 let tab = 'overview';
 let category = 'works';
+const activity = {book:'bookPages',lab:'labActions'};
 let device = '', source = '';
 let rows = [], current = [], matches = [];
 let stats;
@@ -25,6 +27,8 @@ function setupTrial() {
   trialRows = [];
   $('trial').hidden = false;
   $('tryLink').href = '../#tongji-' + id;
+  $('tryBook').href = '../book/#tongji-' + id;
+  $('tryLab').href = '../lab/#tongji-' + id;
   channel.onmessage = ({data:e}) => {
     if (!e || !Object.keys(labels).every(k => typeof e[k] === 'string' && Object.hasOwn(labels[k], e[k]))
       || !Number.isInteger(e.seconds) || e.seconds < 0 || e.seconds > 86400
@@ -48,6 +52,7 @@ function options(id, list) {
 }
 options('bySource', labels.source);
 options('byDevice', labels.device);
+options('byPage', pageNames);
 options('kind', labels.name);
 $('help').onclick = $('funnelHelp').onclick = () => $('guide').showModal();
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -66,8 +71,10 @@ function displayTab(name) {
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => displayTab(b.dataset.tab));
 $('browse').onclick = () => drill('', '');
-function drill(kind, query) {
+function drill(kind, query, scope = '', target = '') {
+  $('byPage').value = scope;
   $('kind').value = kind;
+  updateTargets(target);
   $('query').value = query;
   search();
   displayTab('raw');
@@ -81,6 +88,8 @@ function applyFilters() {
   const prev = comparable ? summarize(selected, previous, previousEnd) : null;
   renderOverview(stats, prev);
   renderRanking(stats, category);
+  for (const [section,key] of Object.entries(activity)) renderActivity(stats, section, key);
+  updateTargets($('target').value);
   search();
 
   const custom = typeof period === 'object';
@@ -162,7 +171,8 @@ function lock() {
   $('gate').hidden = false;
   $('dash').hidden = $('tabs').hidden = $('lock').hidden = true;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  for (const id of ['kpis','plot','tooltip','records','detailBody','funnel','sources','devices','depths','ranking','total','slice','page']) {
+  for (const id of ['kpis','plot','tooltip','records','detailBody','funnel','sources','devices','depths','ranking','total','slice','page',
+    'pages','sessions','reading','experiment','bookRanking','labRanking','target']) {
     $(id).replaceChildren();
   }
   $('secret').value = $('query').value = '';
@@ -231,8 +241,42 @@ document.querySelectorAll('[data-category]').forEach(b => b.onclick = () => {
 $('ranking').onclick = event => {
   const button = event.target.closest('[data-target]');
   if (!button) return;
-  drill({works:'work_click', previews:'preview_view', notes:'note_click'}[category], button.dataset.target);
+  drill({works:'work_click', previews:'preview_view', notes:'note_click'}[category], '', 'top', button.dataset.target);
 };
+
+for (const section of Object.keys(activity)) {
+  const buttons = document.querySelectorAll('[data-'+section+']');
+  for (const b of buttons) b.onclick = () => {
+    activity[section] = b.dataset[section];
+    for (const other of buttons) other.setAttribute('aria-pressed',other === b);
+    $(section+'Ranking').replaceChildren();
+    renderActivity(stats,section,activity[section]);
+  };
+}
+$('overview').addEventListener('click', e => {
+  const button = e.target.closest('[data-page],[data-event]');
+  if (!button) return;
+  const { page, event, target } = button.dataset;
+  if (page) drill('', '', page);
+  else drill(event, '', eventPage({name:event,target}), target);
+});
+
+// Keep an exact target selection separate from text search (e.g. top, top1 and top2).
+function updateTargets(selected = '') {
+  const name = $('kind').value;
+  const scope = $('byPage').value;
+  const menu = $('target');
+  menu.hidden = !name;
+  menu.replaceChildren(new Option('全部内容',''));
+  if (!name) return;
+  const keys = new Set();
+  if (selected) keys.add(selected);
+  for (const e of current) if (e.name === name && (!scope || scope === eventPage(e))) keys.add(e.target);
+  for (const target of [...keys].sort()) {
+    menu.add(new Option(targetLabel({name,target}), target));
+  }
+  menu.value = selected;
+}
 
 function showPage() {
   renderRecords(matches, page, Number($('size').value));
@@ -240,16 +284,23 @@ function showPage() {
 function search() {
   const q = $('query').value.trim().toLowerCase();
   const name = $('kind').value;
+  const scope = $('byPage').value;
+  const target = $('target').value;
   matches = current.filter(event => {
     if (name && event.name !== name) return false;
+    if (scope && scope !== eventPage(event)) return false;
+    if (target && target !== event.target) return false;
     if (!q) return true;
-    return ['visitor','session','id','view','target','name','source','placement','device']
-      .some(field => event[field].toLowerCase().includes(q) || labels[field]?.[event[field]].toLowerCase().includes(q));
+    return [event.visitor,event.session,event.id,event.view,event.target,event.name,event.source,event.placement,event.device,
+      eventLabel(event),labels.name[event.name],targetLabel(event),pageNames[eventPage(event)],
+      labels.source[event.source],labels.placement[event.placement],labels.device[event.device]]
+      .some(value => value?.toLowerCase().includes(q));
   });
   page = 1;
   if (tab === 'raw') showPage();
 }
-$('kind').onchange = $('size').onchange = $('query').oninput = search;
+$('byPage').onchange = $('kind').onchange = () => { updateTargets(); search(); };
+$('target').onchange = $('size').onchange = $('query').oninput = search;
 $('next').onclick = () => { page++; showPage(); };
 $('prev').onclick = () => { page--; showPage(); };
 $('records').onclick = e => {
