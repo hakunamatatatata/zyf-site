@@ -3,26 +3,72 @@
   'use strict';
 
   const config = window.ZYF_ANALYTICS;
-  const panel = document.getElementById('stats-panel');
-  if (!config || !window.fetch || !window.crypto?.randomUUID || !panel?.showModal) return;
-  // Before cloud setup only a tab explicitly opened by the dashboard can test events.
-  // The named channel stays in browser memory. Regular visits do not create identifiers.
+  const settings = document.getElementById('stats-settings');
+  if (!config || !settings || !window.fetch || !window.crypto?.randomUUID ||
+      !window.HTMLDialogElement?.prototype.showModal) return;
+  const page = location.pathname.match(/\/(book|lab)\/(?:index\.html)?$/)?.[1] || 'top';
+  const sessionTimeout = 30 * 60000;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  // A dashboard trial follows same-tab navigation without adding IDs to outgoing links.
+  // No events are written to storage. A regular tab without a trial stays inactive.
   let trial;
   if (!config.url || !config.key) {
+    if (!window.BroadcastChannel) return;
+    const key = 'zyf-tongji-trial';
     const match = /^#tongji-([0-9a-f-]{36})$/.exec(location.hash);
-    if (!match || !window.BroadcastChannel) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    trial = new BroadcastChannel('zyf-' + match[1]);
+    try {
+      const token = match?.[1];
+      let info;
+      if (token && uuid.test(token)) {
+        history.replaceState(history.state, '', location.pathname + location.search);
+        info = { id:token };
+      } else {
+        info = JSON.parse(sessionStorage.getItem(key));
+        if (!info) return;
+        if (!uuid.test(info.id) || !Number.isFinite(info.until) || Date.now() >= info.until) {
+          sessionStorage.removeItem(key);
+          return;
+        }
+      }
+      sessionStorage.setItem(key, JSON.stringify({ id:info.id, until:Date.now()+sessionTimeout }));
+      trial = new BroadcastChannel('zyf-' + info.id);
+    } catch { return; }
   }
 
-  const settings = document.getElementById('stats-settings');
+  let panel = document.getElementById('stats-panel');
+  if (!panel) {
+    panel = document.createElement('dialog');
+    panel.id = 'stats-panel';
+    panel.setAttribute('aria-labelledby','stats-title');
+    panel.setAttribute('aria-describedby','stats-description');
+    panel.innerHTML = `
+      <style>
+        #stats-panel:not([open]){display:none}
+        #stats-panel{box-sizing:border-box;margin:auto;width:min(420px,92vw);max-height:86dvh;overflow:auto;
+          padding:24px;border-radius:16px;font:14px/1.75 system-ui,sans-serif;letter-spacing:normal;text-align:left}
+        #stats-panel h2{margin:0 0 12px;font-size:19px}
+        #stats-panel p{margin:8px 0}
+        #stats-panel footer{display:flex;align-items:center;justify-content:space-between;gap:8px;
+          margin:20px 0 0;padding:0;border:none;height:auto;background:none;color:inherit}
+        #stats-panel label{display:flex;align-items:center;gap:8px;font-size:14px}
+        #stats-panel input{accent-color:#c64c21;width:16px;height:16px}
+        #stats-panel button{padding:7px 18px;border-radius:8px;background:#b83e15;color:white;font:inherit;line-height:1.5}
+      </style>
+      <h2 id="stats-title">访问统计</h2>
+      <p id="stats-description"></p>
+      <p>可随时关闭统计并清除本浏览器的统计标识。设置在全站生效。</p>
+      <p id="stats-notice" role="status"></p>
+      <footer><label><input id="stats-enabled" type="checkbox">允许访问统计</label><button type="button">完成</button></footer>`;
+    panel.querySelector('button').onclick = () => panel.close();
+    panel.addEventListener('keydown', e => e.stopPropagation());
+    document.body.append(panel);
+  }
   const toggle = document.getElementById('stats-enabled');
   const notice = document.getElementById('stats-notice');
   const optOutKey = 'zyf-stats-disabled';
   const identityKey = 'zyf-stats-identity';
   const maxAge = 90 * 86400000;
-  const sessionTimeout = 30 * 60000;
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const sections = ['works', 'about', 'notes', 'contact'];
   let view;
   let storageFailed = false;
@@ -93,7 +139,7 @@
       return;
     }
     fetch(config.url + '/rest/v1/rpc/track_site_event', {
-      method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'strict-origin',
+      method: 'POST', keepalive: true, credentials: 'omit', redirect: 'error', referrerPolicy: 'strict-origin',
       headers: { 'Content-Type': 'application/json', apikey: config.key },
       body: JSON.stringify({ payload })
     }).catch(() => { /* A failed report must never block navigation. */ });
@@ -102,6 +148,10 @@
   function click(event) {
     const link = event.target.closest('a, .theme-toggle');
     if (!link || view?.start == null) return;
+    if (page !== 'top') {
+      if (link.matches('header a[href="../"]')) send('nav_click', 'top', page);
+      return;
+    }
     if (link.matches('.theme-toggle')) {
       send('theme_change', document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', 'header');
       return;
@@ -111,7 +161,8 @@
     const placement = sections.includes(id) ? id : id === 'top' ? 'hero' :
       link.closest('.site-header') ? 'header' : 'footer';
     const href = link.getAttribute('href') || '';
-    if (['portfolio', 'escape', 'solar', 'horse'].includes(work)) send('work_click', work, placement);
+    if (href === './lab/' && link.closest('.site-footer')) send('nav_click', 'lab', 'footer');
+    else if (['portfolio', 'escape', 'solar', 'horse'].includes(work)) send('work_click', work, placement);
     else if (['note4', 'note3', 'note2'].includes(note)) send('note_click', note, placement);
     else if (href.startsWith('mailto:')) send('email_click', 'email', placement);
     else if (href.startsWith('https://www.zcool.com.cn/u/')) send('profile_click', 'zcool', placement);
@@ -122,6 +173,35 @@
   document.addEventListener('click', click);
   document.addEventListener('auxclick', event => {
     if (event.button === 1 && event.target.closest('a')) click(event);
+  });
+  document.addEventListener('portfolio:book', event => {
+    if (page !== 'top') return;
+    if (event.target.matches('#hero-title')) send('nav_click', 'book', 'hero');
+    if (event.target.matches('.site-header .brand')) send('nav_click', 'book', 'header');
+  });
+
+  // Only accept known event/target pairs. Never send DOM text, input values or file names.
+  const partKeys = new Set(('bottom1 bottom2 bottom3 top1 top2 rear aux tower frontFan centerFan board cpu ramA ramB ssd ' +
+    'shield1 shield2 gpu psu bracket atx eps mains glass front frontFilter top topFilter base baseFilter side ' +
+    'handle feet io frame slot1 slot2 slot3 slot4 slot5 slot6 slot7').split(' '));
+  const targets = {
+    book_page: new Set(Array.from({ length:55 }, (_,i) => 'p'+String(i+1).padStart(2,'0'))),
+    book_action: new Set('skip continue read replay contents jump zoom full'.split(' ')),
+    lab_action: new Set(('ready parts air fluid heat arrows fans load zones score compare explode measure save restore ' +
+      'export import snapshot reset fan_flip fan_speed power slice').split(' ')),
+    lab_preset: new Set(['photo','up','mix','back','front']),
+    lab_install: partKeys, lab_remove: partKeys
+  };
+  let pendingReady = false;
+  document.addEventListener('site:action', ({detail}) => {
+    const {name, target} = detail || {};
+    if (typeof name !== 'string' || !name.startsWith(page + '_') ||
+        !Object.hasOwn(targets,name) || !targets[name].has(target) || !toggle.checked) return;
+    if (name === 'lab_action' && target === 'ready' && document.hidden) {
+      pendingReady = true;
+      return;
+    }
+    send(name, target, page);
   });
   document.addEventListener('portfolio:preview', event => {
     const target = event.target.dataset.lightbox;
@@ -137,7 +217,7 @@
   }
 
   function checkViewport() {
-    if (view?.start == null) return;
+    if (page !== 'top' || view?.start == null) return;
     const covered = document.querySelector('dialog[open]');
     for (const id of sections) {
       if (view.seen.has(id)) continue;
@@ -162,7 +242,7 @@
   }
 
   function scheduleViewport() {
-    if (view?.start == null || view.frame) return;
+    if (page !== 'top' || view?.start == null || view.frame) return;
     view.frame = requestAnimationFrame(() => {
       view.frame = 0;
       checkViewport();
@@ -184,14 +264,18 @@
       };
     }
     view.start = performance.now();
-    if (!view.seq) send('page_view', 'top');
-    view.heartbeat = setInterval(() => send('engagement', 'top'), 60000);
+    if (!view.seq) send('page_view', page);
+    if (pendingReady) {
+      pendingReady = false;
+      send('lab_action', 'ready', 'lab');
+    }
+    view.heartbeat = setInterval(() => send('engagement', page), 60000);
     scheduleViewport();
   }
 
   function pause() {
     if (view?.start == null) return;
-    send('engagement', 'top');
+    send('engagement', page);
     view.ms += performance.now() - view.start;
     view.start = null;
     clearInterval(view.heartbeat);
@@ -216,13 +300,15 @@
     else {
       pause();
       view = null;
+      pendingReady = false;
     }
   }
 
-  if (trial) {
-    document.getElementById('stats-description').textContent = '试用期间，操作仅发给本浏览器中打开的统计页，关闭统计页后清空。';
-    document.getElementById('stats-description').nextElementSibling.hidden = true;
-  } else if (config.local) document.getElementById('stats-host').textContent = '仅在本机预览数据库中';
+  const description = document.getElementById('stats-description');
+  description.textContent = trial
+    ? '本机试用中。访问和操作记录仅发给本浏览器中打开的统计页，关闭统计页后清空。'
+    : '本站用随机标识区分访问，统计设备和来源类别、页面和阅读页码、停留时长、滚动、点击、配件与风道操作。不记录搜索内容、文件或方案名称。数据' +
+      (config.local ? '仅在本机预览数据库中' : '由第三方 Supabase') + '保存 90 天。';
   settings.hidden = false;
   settings.addEventListener('click', () => {
     panel.showModal();
