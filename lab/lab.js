@@ -3,6 +3,10 @@ import {createView,kind} from './view.js'
 import parts from './parts.js'
 import icons from './icons.js'
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s))
+// Only action, preset and part keys. Never include plan contents, names or input values.
+function track(target,name='lab_action'){
+  document.dispatchEvent(new CustomEvent('site:action',{detail:{name,target}}))
+}
 function icon(name){
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name].map(([tag,attrs])=>`<${tag} ${Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')}/>`).join('')}</svg>`
 }
@@ -133,6 +137,7 @@ function togglePart(k){
     }
     tip((on[k]?'已装上 ':'已拆下 ')+parts[k][0]+detail)
   })
+  track(k,state.on[k]?'lab_install':'lab_remove')
 }
 function orient(name){$$('[data-view]').forEach(o=>o.classList.toggle('active',o.dataset.view===name))}
 function fit(name='home',immediate=false){viewer?.fit(name,immediate);orient(name)}
@@ -159,17 +164,19 @@ function pick(k,solo=false,scroll=true){
 function exitSolo(){ui.solo=null;refresh();fit('home')}
 function preset(mode){
   change(()=>{configure(state,mode);ui.flow=true;ui.sel=null;ui.focusZone=null;ui.tab='fans'})
+  track(mode,'lab_preset')
   $('#airPanel').scrollTop=0
   tip('已更新风扇配置，其他配件保持不变')
 }
 function goAir(){
+  if(page!=='air')track('air')
   unclutter();page='air';ui.flow=true;ui.spin=true;ui.dims=false;ui.focusZone=null
   if(!parts[ui.sel]?.[4])ui.sel=null
   refresh();fit(viewer?.name||'home')
 }
 function goParts(){
   const wasFlow=ui.flow
-  if(page==='air'){ui.flow=false;ui.spin=false}
+  if(page==='air'){ui.flow=false;ui.spin=false;track('parts')}
   page='parts';refresh()
   if(wasFlow&&!ui.flow)fit(viewer?.name||'home')
 }
@@ -178,12 +185,13 @@ $('#wind').onclick=()=>ui.flow?goParts():goAir()
 $('#animate').onclick=()=>{ui.spin=!ui.spin;refresh()}
 $('#measure').onclick=()=>{
   ui.spread=0;ui.dims=!ui.dims;refresh();fit(viewer.name)
-  if(ui.dims)tip(ui.solo?'当前配件模型包围尺寸':'箱体尺寸 · 不含提手、脚垫和突出件')
+  if(ui.dims){track('measure');tip(ui.solo?'当前配件模型包围尺寸':'箱体尺寸 · 不含提手、脚垫和突出件')}
 }
 $('#explode').onclick=()=>{
   const on=!!ui.spread
   unclutter();page='parts';ui.dims=false;ui.spread=on?0:+$('#spread input').value/100||.62
   refresh();fit(viewer.name||'home')
+  if(ui.spread)track('explode')
 }
 $('#spread input').oninput=e=>{
   ui.spread=Math.max(1,+e.target.value)/100;$('#spread output').textContent=(ui.spread*100).toFixed(0)+'%'
@@ -197,6 +205,7 @@ $('#undo').onclick=()=>undo();$('#redo').onclick=()=>undo(true)
 $('#reset').onclick=()=>{
   change(()=>{state=init();ui.sel=null;unclutter();ui.dims=ui.spin=false;page='parts';offOnly=false;$('#query').value='';expanded=new Set([0,1])})
   $('#list').scrollTop=0;fit();tip('已还原照片装机，可撤销')
+  track('reset')
 }
 $('#plus').onclick=()=>viewer.zoom(.8);$('#minus').onclick=()=>viewer.zoom(1.25)
 $('#fit').onclick=()=>fit(viewer.name)
@@ -206,10 +215,12 @@ $('aside').addEventListener('click',e=>{
   if(!b)return
   const {cat,toggle,act,pick:k,flip,pause,preset:ps,tab,loadcase,zone}=b.dataset
   if(tab){
+    if(tab!==ui.tab)track(tab)
     ui.tab=tab;ui.focusZone=null;refresh();$('#airPanel').scrollTop=0;return
   }
   if(b.id==='compare'){
     reference(state,modal)
+    track('compare')
     db.querySelectorAll('[data-apply]').forEach(el=>el.onclick=()=>{dlg.close();preset(el.dataset.apply)})
     return
   }
@@ -224,11 +235,12 @@ $('aside').addEventListener('click',e=>{
       ranked.map(({name,s,id})=>'<tr><td><button data-rank="'+id+'">'+name+'</button></td><td>'+number(s.cpuInlet)+'</td><td>'+number(s.gpuInlet)+'</td><td>'+(s.grade.value??'—')+'</td></tr>').join('')+
       '</tbody></table><h3>当前方案分项</h3>'+gradeHelp(ui.solution))
     db.querySelectorAll('[data-rank]').forEach(el=>el.onclick=()=>{dlg.close();preset(el.dataset.rank)})
+    track('score')
     return
   }
   if(loadcase){
     const [cpu,gpu,board]=({idle:[20,15,12],typical:[125,160,25],high:[220,180,40]})[loadcase]
-    change(()=>Object.assign(state.thermal,{cpu,gpu,board}));return
+    change(()=>Object.assign(state.thermal,{cpu,gpu,board}));track('power');return
   }
   if(zone){
     ui.focusZone=zone===ui.focusZone?null:zone
@@ -248,11 +260,16 @@ $('aside').addEventListener('click',e=>{
   else if(act==='cancel'){if(ui.solo)exitSolo();pick(null)}
   else if(act==='focus'){viewer.focus(ui.sel);orient(null)}
   else if(act==='solo'){if(ui.solo)exitSolo();else pick(ui.sel,true)}
-  else if(flip)change(()=>{state.flip[flip]=!state.flip[flip];ui.flow=true})
-  else if(pause)change(()=>{
-    if(state.rpm[pause]){saveSpeed[pause]=state.rpm[pause];state.rpm[pause]=0}
-    else state.rpm[pause]=saveSpeed[pause]||parts[pause][4][6]
-  })
+  else if(flip){
+    change(()=>{state.flip[flip]=!state.flip[flip];ui.flow=true})
+    track('fan_flip')
+  }else if(pause){
+    change(()=>{
+      if(state.rpm[pause]){saveSpeed[pause]=state.rpm[pause];state.rpm[pause]=0}
+      else state.rpm[pause]=saveSpeed[pause]||parts[pause][4][6]
+    })
+    track('fan_speed')
+  }
   else if(ps)preset(ps)
 })
 let rpmPrev,sliding
@@ -273,13 +290,19 @@ $('#airPanel').oninput=e=>{
   },120)
 }
 $('#airPanel').onchange=e=>{
-  if(rpmPrev){clearTimeout(sliding);remember(rpmPrev);rpmPrev=null;refresh()}
+  if(rpmPrev){
+    if(rpmPrev!==snapshot())track(e.target.dataset.speed?'fan_speed':'power')
+    clearTimeout(sliding);remember(rpmPrev);rpmPrev=null;refresh()
+  }
 }
 $('#layerTools').onclick=e=>{
   const button=e.target.closest('button')
   if(!button)return
   if(button.id==='probeToggle'){ui.labels=!ui.labels;ui.focusZone=null}
-  else ui.layer=button.dataset.layer
+  else if(ui.layer!==button.dataset.layer){
+    ui.layer=button.dataset.layer
+    track(ui.layer)
+  }
   ui.dims=false
   thermalUI();viewer.update(state,ui)
 }
@@ -291,6 +314,7 @@ $('#depth').oninput=e=>{
   }
 }
 $('#depth').onchange=e=>{
+  if(e.target.id==='cut'||e.target.id==='axis')track('slice')
   if(e.target.id!=='axis')return
   ui.axis=+e.target.value;ui.slice=50
   thermalUI();viewer.update(state,ui)
@@ -307,7 +331,7 @@ function full(){
 $('#full').onclick=full
 document.onfullscreenchange=()=>{if(!document.fullscreenElement&&document.body.classList.contains('expanded'))full()}
 document.onkeydown=e=>{
-  if($('#dlg').open||e.target.tagName==='INPUT')return
+  if($('dialog[open]')||e.target.tagName==='INPUT')return
   if(e.key==='Escape'){
     if(document.body.classList.contains('expanded'))full()
     else if(ui.solo)exitSolo()
@@ -329,7 +353,7 @@ function modal(title,html){
 function download(href,filename){
   const a=document.createElement('a');a.href=href;a.download=filename;a.click()
 }
-$('#photo').onclick=()=>download(viewer.shot(),'QUBE540-'+Date.now()+'.png')
+$('#photo').onclick=()=>{download(viewer.shot(),'QUBE540-'+Date.now()+'.png');track('snapshot')}
 const slot='q540-studio-plans-v1'
 let plans=[]
 try{plans=JSON.parse(localStorage.getItem(slot)||'[]')}catch{}
@@ -338,15 +362,20 @@ function store(){
   try{localStorage.setItem(slot,JSON.stringify(plans));return true}
   catch{tip('浏览器无法持久保存，请导出 JSON 文件');return false}
 }
-function exported(data=state){const tmp=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));download(tmp,'QUBE540-'+Date.now()+'.json');setTimeout(()=>URL.revokeObjectURL(tmp),5000)}
+function exported(data=state){
+  const tmp=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  download(tmp,'QUBE540-'+Date.now()+'.json')
+  setTimeout(()=>URL.revokeObjectURL(tmp),5000)
+  track('export')
+}
 $('#save').onclick=()=>{
   modal('保存方案',`<form><input id="name" maxlength="50" required value="风道方案 ${plans.length+1}"><p>保存在当前浏览器。包含配件、风向、转速、室温和热负载，可在「我的方案」中导出文件。</p><div class="actions"><button type="button" class="line" id="savejson">导出 JSON</button><button class="primary">保存到本机</button></div></form>`)
   $('#name').select()
   $('#savejson').onclick=()=>exported()
-  $('form').onsubmit=e=>{
+  db.querySelector('form').onsubmit=e=>{
     e.preventDefault();const name=$('#name').value.trim();if(!name)return
     plans.unshift({name,data:JSON.parse(snapshot()),time:new Date().toLocaleString('zh-CN',{hour12:false})})
-    dlg.close();if(store())tip('已保存「'+name+'」')
+    dlg.close();if(store()){tip('已保存「'+name+'」');track('save')}
   }
 }
 function loadPlan(data){
@@ -370,7 +399,7 @@ $('#plans').onclick=()=>{
   modal('我的方案',`<div class="bar"><button id="importer" class="line">${icon('Upload')}导入 JSON</button><button id="exporter" class="line">${icon('Download')}导出当前配置</button></div>
     ${plans.map(({name,time,data},i)=>`<div class="plan"><div><b>${escapeHTML(name)}</b><small>${escapeHTML(time)} · ${keys.filter(k=>data.on[k]).length} 件</small></div><button class="line" data-load="${i}">载入</button><button data-file="${i}" title="导出">${icon('Download')}</button><button data-del="${i}" title="删除">${icon('Trash2')}</button></div>`).join('')||'<p class="empty">还没有保存方案</p>'}`)
   $('#exporter').onclick=()=>exported();$('#importer').onclick=()=>$('#upload').click()
-  $$('[data-load]').forEach(el=>el.onclick=()=>loadPlan(plans[el.dataset.load].data))
+  $$('[data-load]').forEach(el=>el.onclick=()=>{loadPlan(plans[el.dataset.load].data);track('restore')})
   $$('[data-file]').forEach(el=>el.onclick=()=>exported(plans[el.dataset.file].data))
   $$('[data-del]').forEach(el=>el.onclick=()=>{
     el.textContent='确认删除';el.onclick=()=>{plans.splice(+el.dataset.del,1);store();$('#plans').click()}
@@ -378,7 +407,7 @@ $('#plans').onclick=()=>{
 }
 $('#upload').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return
-  try{if(f.size>65536)throw Error();loadPlan(JSON.parse(await f.text()))}
+  try{if(f.size>65536)throw Error();loadPlan(JSON.parse(await f.text()));track('import')}
   catch{dlg.close();tip('无法载入，请使用本页导出的 JSON 配置')}
 }
 $('#help').onclick=()=>modal('使用说明与建模依据',`<h3>如何拆装</h3><p>点选模型或清单中的配件，使用「拆下」或「装上」。双击实物可单独查看，也可以搜索被遮挡的 CPU、内存和固态硬盘。透明玻璃允许穿透点选，请从清单拆装。独显试装会让出两个挡板位。其余部件可自由组合，未强制机械装配次序。</p>
@@ -393,6 +422,7 @@ async function start(){
     if(location.hash!=='#parts'){page='air';ui.flow=true;ui.spin=true}
     refresh();fit('home',true)
     $('#loading').hidden=true
+    track('ready')
   }catch(err){
     console.error(err)
     $('#loading span').textContent=/WebGL/i.test(err.message)
