@@ -16,7 +16,7 @@ function glowMap() {
 export async function modelData(progress) {
   let done=0;
   const files=await Promise.all([0,1,2].map(async i=>{
-    const res=await fetch('./scene-'+i+'.txt');
+    const res=await fetch('./scene-'+i+'.txt?v=hand2');
     if(!res.ok)throw Error('场景资源未加载');
     const data=await res.text();
     progress(++done/4);
@@ -63,8 +63,10 @@ export function project(canvas, gltf, timber) {
       m.emissive.set(0xfff4dc);m.emissiveIntensity=.69;
       m.color.set(0xa99d8d);
     } else if (m.name.startsWith('Hand')) {
-      m.color.set(m.name==='HandNails'?0x907467:0x8b7163);
-      m.roughness=.74;
+      // Cool the bounced light in the shadows and keep the fingertip highlights.
+      m.color.set(0x87959e);
+      m.roughness=.58;
+      m.normalScale.setScalar(.16);
     } else if(m.name.startsWith('Library')) {
       m.roughness=Math.max(.52,m.roughness);
       if (m.name==='LibraryPlaque') m.color.set(0xb6b2ab);
