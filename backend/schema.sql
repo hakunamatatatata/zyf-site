@@ -1,5 +1,5 @@
--- 在 Supabase SQL Editor 以项目管理员身份运行。仅为匿名浏览器开放两个 RPC。
--- 查看密钥单独配置，见文件末尾。脚本可重跑，不清空记录或重设密钥。
+-- 在 Supabase SQL Editor 以项目管理员身份运行。云端登录需在 extensions 中启用 pgcrypto。
+-- 脚本可重跑，保留事件、密码、会话和登录限制。密码摘要单独配置，见 README。
 begin;
 set local search_path = '';
 create schema if not exists private;
@@ -10,11 +10,12 @@ begin
   if exists (
     select 1 from pg_class c
     where c.relnamespace = 'private'::regnamespace
-      and c.relname in ('site_settings','site_events')
+      and c.relname in ('site_settings','site_events','site_logins')
       and obj_description(c.oid,'pg_class') is distinct from 'zhuyunfei.com/tongji v1'
   ) or exists (
     select 1 from pg_proc p
-    where ((p.pronamespace = 'public'::regnamespace and p.proname in ('track_site_event','read_site_events'))
+    where ((p.pronamespace = 'public'::regnamespace and p.proname in
+           ('track_site_event','read_site_events','login_site_stats','logout_site_stats'))
         or (p.pronamespace = 'private'::regnamespace and p.proname = 'purge_zyf_events'))
       and obj_description(p.oid,'pg_proc') is distinct from 'zhuyunfei.com/tongji v1'
   ) then
@@ -27,6 +28,19 @@ create table if not exists private.site_settings (
   key_hash bytea not null check (octet_length(key_hash) = 32)
 );
 comment on table private.site_settings is 'zhuyunfei.com/tongji v1';
+alter table private.site_settings
+  add column if not exists password_hash text,
+  add column if not exists failed_attempts integer not null default 0,
+  add column if not exists last_failure timestamptz,
+  add column if not exists blocked_until timestamptz;
+
+create table if not exists private.site_logins (
+  token_hash bytea primary key check(octet_length(token_hash) = 32),
+  expires_at timestamptz not null
+);
+comment on table private.site_logins is 'zhuyunfei.com/tongji v1';
+alter table private.site_logins enable row level security;
+revoke all on private.site_logins from public, anon, authenticated;
 
 create table if not exists private.site_events (
   row_id bigint generated always as identity primary key,
@@ -58,6 +72,7 @@ revoke all on sequence private.site_events_row_id_seq from public, anon, authent
 -- 在成功读写时清理。启用了 pg_cron 的项目还会定时清理空闲期的过期数据。
 create or replace function private.purge_zyf_events() returns void
 language sql set search_path = '' as $$
+  delete from private.site_logins where expires_at <= statement_timestamp();
   delete from private.site_events
    where at_ms < floor(extract(epoch from statement_timestamp()) * 1000)::bigint - 7776000000;
 $$;
@@ -160,7 +175,68 @@ comment on function public.track_site_event(jsonb) is 'zhuyunfei.com/tongji v1';
 revoke all on function public.track_site_event(jsonb) from public, anon, authenticated;
 grant execute on function public.track_site_event(jsonb) to anon;
 
--- 客户端只通过 POST 正文发送 owner_key。日期采用毫秒时间戳，左闭右开。
+-- 按站长账号串行检查失败次数，不依赖客户端提供的 IP 或设备标识。
+-- 登录失败要正常返回，抛出异常会回滚计数。已登录的会话不受登录限制影响。
+create or replace function public.login_site_stats(passcode text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  cfg private.site_settings%rowtype;
+  checked_at timestamptz;
+  expires timestamptz;
+  failures integer;
+  delay_seconds integer;
+  bearer text;
+begin
+  perform set_config('response.headers', '[{"Cache-Control":"private, no-store"}]', true);
+  if passcode is null or passcode !~ '^[0-9]{4}$' then
+    return jsonb_build_object('error','invalid');
+  end if;
+  select * into cfg from private.site_settings where singleton for update;
+  if cfg.password_hash is null then
+    return jsonb_build_object('error','invalid');
+  end if;
+  checked_at := clock_timestamp();
+  if cfg.blocked_until > checked_at then
+    return jsonb_build_object('error','rate_limited','retry_after',
+      ceil(extract(epoch from cfg.blocked_until - checked_at))::integer);
+  end if;
+  if extensions.crypt(passcode, cfg.password_hash) is distinct from cfg.password_hash then
+    failures := case when cfg.last_failure > checked_at - interval '24 hours'
+      then least(cfg.failed_attempts + 1, 10) else 1 end;
+    delay_seconds := case when failures < 5 then 0 else 900 * (1 << (failures - 5)) end;
+    update private.site_settings set failed_attempts = failures, last_failure = checked_at,
+      blocked_until = checked_at + make_interval(secs => delay_seconds)
+    where singleton;
+    if delay_seconds > 0 then
+      return jsonb_build_object('error','rate_limited','retry_after',delay_seconds);
+    end if;
+    return jsonb_build_object('error','invalid');
+  end if;
+  update private.site_settings set failed_attempts=0, last_failure=null, blocked_until=null where singleton;
+  bearer := encode(extensions.gen_random_bytes(32), 'hex');
+  expires := checked_at + interval '720 hours';
+  delete from private.site_logins where expires_at <= checked_at;
+  insert into private.site_logins(token_hash,expires_at)
+    values (sha256(convert_to(bearer || cfg.password_hash,'UTF8')),expires);
+  return jsonb_build_object('token',bearer,'expires_at',floor(extract(epoch from expires)*1000)::bigint);
+end $$;
+comment on function public.login_site_stats(text) is 'zhuyunfei.com/tongji v1';
+revoke all on function public.login_site_stats(text) from public, anon, authenticated;
+grant execute on function public.login_site_stats(text) to anon;
+
+create or replace function public.logout_site_stats(session_token text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if session_token ~ '^[a-f0-9]{64}$' then
+    delete from private.site_logins l using private.site_settings s
+      where l.token_hash = sha256(convert_to(session_token || s.password_hash,'UTF8'));
+  end if;
+end $$;
+comment on function public.logout_site_stats(text) is 'zhuyunfei.com/tongji v1';
+revoke all on function public.logout_site_stats(text) from public, anon, authenticated;
+grant execute on function public.logout_site_stats(text) to anon;
+
+-- 云端只接受未过期的会话令牌，本机数据库未设密码，沿用启动时生成的临时密钥。
 create or replace function public.read_site_events(
   owner_key text, since_ms bigint, until_ms bigint, before_id bigint default null
 ) returns table (
@@ -169,7 +245,16 @@ create or replace function public.read_site_events(
 ) language plpgsql security definer set search_path = '' as $$
 begin
   if owner_key is null or owner_key !~ '^[0-9a-fA-F]{64}$'
-    or not exists (select 1 from private.site_settings where key_hash = sha256(convert_to(owner_key,'UTF8')))
+    or not exists (
+      select 1 from private.site_settings s
+      where case when s.password_hash is null
+        then s.key_hash = sha256(convert_to(owner_key,'UTF8'))
+        else exists (
+          select 1 from private.site_logins l
+          where l.token_hash = sha256(convert_to(owner_key || s.password_hash,'UTF8'))
+            and l.expires_at > clock_timestamp()
+        ) end
+    )
   then
     raise sqlstate '42501' using message = 'Access denied';
   end if;
@@ -199,9 +284,3 @@ begin
 end $$;
 notify pgrst, 'reload schema';
 commit;
-
--- 首次配置或轮换时单独执行以下 SQL。用本地生成的 32 随机字节对应的
--- 64 位十六进制字符串作为查看密钥，把该字符串的 SHA-256 十六进制摘要填入下方。
--- 不要将查看密钥明文写入 SQL、网页或仓库。
--- insert into private.site_settings (key_hash) values (decode('<SHA256_HEX>', 'hex'))
--- on conflict (singleton) do update set key_hash = excluded.key_hash;
