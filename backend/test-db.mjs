@@ -5,6 +5,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import parts from '../lab/parts.js';
 
 const db = new PGlite();
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -111,6 +112,54 @@ test('accept out-of-order actions, deduplicate id and view/seq, count repeat cli
   await write({ ...actions[3], seq: 22, id: randomUUID() }); // Same scroll depth
   const rows = (await read(owner)).filter(r => r.view === page.view);
   assert.deepEqual(rows.map(r => r.id), [page.id, ...actions.reverse().map(r => r.id)]);
+});
+
+test('accept cross-page visits, 55 reader pages, lab controls and every modeled part', async () => {
+  const visitor = randomUUID();
+  const pages = Array.from({ length: 55 }, (_, i) => 'p' + String(i + 1).padStart(2, '0'));
+  const cases = [
+    ['hero', 'nav_click', ['book']], ['header', 'nav_click', ['book']], ['footer', 'nav_click', ['lab']],
+    ['book', 'nav_click', ['top']], ['lab', 'nav_click', ['top']],
+    ['book', 'book_page', [...pages, 'p01']],
+    ['book', 'book_action', ['skip','continue','read','replay','contents','jump','zoom','full']],
+    ['lab', 'lab_action', ['ready','parts','air','fluid','heat','arrows','fans','load','zones','score','compare',
+      'explode','measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice']],
+    ['lab', 'lab_preset', ['photo','up','mix','front','back']],
+    ['lab', 'lab_install', Object.keys(parts)], ['lab', 'lab_remove', Object.keys(parts)]
+  ];
+  const events = [];
+  for (const [placement, name, targets] of cases) {
+    const target = ['book','lab'].includes(placement) ? placement : 'top';
+    const page = generate({ target, visitor, source:'internal' });
+    const action = (seq, name, target, placement) => ({
+      ...page, id:randomUUID(), seq, name, target, placement, seconds:seq
+    });
+    events.push(page, ...targets.map((key, i) => action(i + 1, name, key, placement)),
+      action(targets.length + 1, 'engagement', target, 'page'));
+  }
+  for (const event of events) await write(event);
+  const rows = (await read(owner)).filter(r => r.visitor === visitor);
+  assert.deepEqual(rows.map(({row_id, at_ms, ...event}) => event), events.reverse());
+});
+
+test('reject arbitrary input, mismatched placements, invalid book pages and unknown parts', async () => {
+  const invalid = [
+    ['page', 'page_view', 'tongji'], ['lab', 'page_view', 'lab'], ['book', 'engagement', 'book'],
+    ['book', 'book_page', 'p00'], ['book', 'book_page', 'p1'], ['book', 'book_page', 'p56'],
+    ['book', 'book_page', 'p55?details'], ['book', 'book_action', 'p01'], ['lab', 'book_page', 'p01'],
+    ['book', 'nav_click', 'lab'], ['page', 'nav_click', 'book'], ['lab', 'section_view', 'works'],
+    ['lab', 'lab_install', '用户输入'], ['lab', 'lab_remove', 'slot8'], ['book', 'lab_remove', 'cpu'],
+    ['lab', 'lab_preset', 'My preset'], ['lab', 'lab_action', 'my plan.json'], ['page', 'lab_action', 'heat'],
+    ['lab', 'lab_action', '1800'], ['lab', 'lab_action', 'fan_speed=1800']
+  ];
+  const count = (await read(owner)).length;
+  for (const [placement, name, target] of invalid) {
+    const seq = name === 'page_view' ? 0 : 1;
+    await assert.rejects(write(generate({ name, target, placement, seq })), { code:'22023' });
+  }
+  await assert.rejects(write(generate({ name:'lab_action', target:'save', placement:'lab',
+    seq:1, plan:'private' })), { code:'22023' });
+  assert.equal((await read(owner)).length, count);
 });
 
 test('session and global rate limits, retention and cursor paging through concurrent inserts', async () => {

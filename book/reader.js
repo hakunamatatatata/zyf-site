@@ -51,10 +51,10 @@ function simpleTurn(canvas){
   };
 }
 
-export function reader(){
+export function reader(track){
   const book=$('#book'), prev=$('#prev'), next=$('#next'), zoom=$('#zoom');
   const left=$('#verso'), right=$('#recto'), leaf=$('#leaf');
-  const catalog=$('dialog'), gallery=$('#chapters'), info=$('#info');
+  const catalog=$('#reader dialog'), gallery=$('#chapters'), info=$('#info');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   let page=0, current, motion, hold, sheet, hintTimer, magnified=false, x=0, y=0;
   const notify=(message,ms=3500)=>{
@@ -80,7 +80,17 @@ export function reader(){
     if(value)notify('拖动查看细节 · 再次点击放大镜还原',2200);
     else notify('');
   }
-  function spread(i,img){
+  // The two clipped images show halves of one portfolio page. Count only
+  // completed displays, never preloads, cancelled turns or redraws.
+  let shown=-1;
+  function reportPage(){
+    if(document.hidden||$('#reader').hidden||!current||shown===page)return;
+    if(shown===-1)track('read');
+    shown=page;
+    track('p'+num(page),'book_page');
+  }
+  document.addEventListener('visibilitychange',reportPage);
+  function spread(i,img,jump=false){
     page=i;
     current=img;
     left.src=right.src=img.src;
@@ -91,6 +101,8 @@ export function reader(){
     book.classList.toggle('last',i===last);
     sheet?.clear();
     book.classList.remove('turning');
+    if(jump)track('jump');
+    reportPage();
     for(const n of [i-1,i+1]){
       if(n>=0&&n<=last)imageAt(n).catch(()=>{});
     }
@@ -122,7 +134,7 @@ export function reader(){
       const k=length?clamp((now-begin)/length):1;
       m.t=start+(end-start)*(.5-.5*Math.cos(Math.PI*k));
       if(k>=1){
-        if(commit)spread(m.target,m.img);
+        if(commit)spread(m.target,m.img,m.jump);
         else spread(page,current);
         motion=null;
       }else{
@@ -132,11 +144,11 @@ export function reader(){
     }
     requestAnimationFrame(frame);
   }
-  function begin(target,corner,manual=false){
+  function begin(target,corner,manual=false,jump=false){
     if(!current||motion||target===page||target<0||target>last)return;
     if(magnified)magnify(false);
     const dir=Math.sign(target-page);
-    const m=motion={target,dir,t:0,corner,commit:manual?null:true};
+    const m=motion={target,dir,jump,t:0,corner,commit:manual?null:true};
     notify('');
     const waiting=setTimeout(()=>{if(motion===m&&!m.img)notify('正在取页…',0)},350);
     imageAt(target).then(img=>{
@@ -152,6 +164,7 @@ export function reader(){
   }
   function go(dir){begin(page+dir,.72)}
   function show(){
+    shown=-1;
     motion=null;
     hold=null;
     magnify(false);
@@ -162,7 +175,11 @@ export function reader(){
   imageAt(0).catch(()=>{});
   prev.onclick=()=>go(-1);
   next.onclick=()=>go(1);
-  zoom.onclick=()=>{if(!motion)magnify(!magnified)};
+  zoom.onclick=()=>{
+    if(motion)return;
+    magnify(!magnified);
+    if(magnified)track('zoom');
+  };
   book.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||motion||hold)return;
     if(!current)return show();
@@ -222,13 +239,14 @@ export function reader(){
         btn.append(thumb,num(i)+'　'+title);
         btn.onclick=()=>{
           catalog.close();
-          if(!current)imageAt(i).then(img=>spread(i,img)).catch(error);
-          else begin(i,.75);
+          if(!current)imageAt(i).then(img=>spread(i,img,true)).catch(error);
+          else begin(i,.75,false,true);
         };
         gallery.append(btn);
       });
     }
     catalog.showModal();
+    track('contents');
     gallery.querySelectorAll('button').forEach((btn,i)=>{
       const thumb=btn.firstElementChild;
       if(i===page){
@@ -245,7 +263,7 @@ export function reader(){
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)catalog.close();
   };
   window.addEventListener('keydown',e=>{
-    if($('#reader').hidden||catalog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+    if($('#reader').hidden||$('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
     if(['ArrowLeft','PageUp'].includes(e.key))go(-1);
     else if(['ArrowRight','PageDown'].includes(e.key))go(1);
     else if(e.key==='Home')begin(0,.6);

@@ -6,7 +6,10 @@ const $=s=>document.querySelector(s);
 const body=document.body, stage=$('#stage'), flash=$('#flash');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let film, sceneData, timer, run=0, time=0, wood;
-const book=reader();
+function track(target,name='book_action'){
+  document.dispatchEvent(new CustomEvent('site:action',{detail:{name,target}}));
+}
+const book=reader(track);
 const mode=state=>body.dataset.mode=state;
 function table(){
   if (!wood) {
@@ -84,14 +87,15 @@ function read(lit=false) {
 }
 function resume(){
   if (body.dataset.mode!=='hold')return;
+  track('continue');
   mode('opening');
   if (!film || reduce.matches)return read(!reduce.matches);
   animate(run,duration,()=>read(true));
 }
 $('#continue').onclick=resume;
 stage.onclick=resume;
-$('#skip').onclick=()=>read();
-$('#again').onclick=play;
+$('#skip').onclick=()=>{track('skip');read()};
+$('#again').onclick=()=>{track('replay');play()};
 const full=$('#full');
 full.hidden=!document.fullscreenEnabled;
 full.onclick=async()=>{
@@ -99,6 +103,7 @@ full.onclick=async()=>{
   else await document.documentElement.requestFullscreen();
 };
 document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement)track('full');
   full.title=document.fullscreenElement?'退出全屏':'全屏';
   full.setAttribute('aria-label',full.title);
   full.querySelector('use').setAttribute('href',document.fullscreenElement?'#shrink':'#expand');
@@ -116,8 +121,8 @@ stage.addEventListener('webglcontextlost',e=>{
 });
 window.addEventListener('keydown',e=>{
   if(e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented)return;
-  if(body.dataset.mode==='reading')return;
-  if(e.key==='Escape')read();
+  if(body.dataset.mode==='reading'||$('dialog[open]'))return;
+  if(e.key==='Escape')$('#skip').click();
   else if(['Enter',' '].includes(e.key) && !e.target.closest('button,a')){
     e.preventDefault();
     resume();

@@ -51,3 +51,14 @@ test('CSV 包含原始字段和中文名称，防止单元格公式注入', () =
   assert.ok(csv.includes('"a""b"'));
   assert.match(csv, /row_id,at_ms,id,visitor,session,view,name,target,placement,device,source,seconds,seq/);
 });
+
+test('CSV 区分首页与顶盖、预设与前面板，也显示作品集的真实页码', () => {
+  const rows = [
+    ['page_view','top'], ['page_view','lab'], ['book_page','p55'],
+    ['lab_remove','top'], ['lab_install','front'], ['lab_preset','front']
+  ].map(([name,target]) => ({name,target,at_ms:0,placement:name.startsWith('lab_')?'lab':'page'}));
+  const csv = csvText(rows);
+  for (const text of ['浏览首页','浏览风道实验室','第 55 页','顶盖','前面板','视频 A']) {
+    assert.ok(csv.includes(text),text);
+  }
+});

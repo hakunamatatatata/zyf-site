@@ -12,10 +12,15 @@
   // Keep the normal back-to-top action. A second tap opens the book.
   document.querySelectorAll('.brand, #hero-title').forEach(el => {
     let lastTouch = -Infinity;
+    let opening = false;
     const openBook = e => {
       e.preventDefault();
+      if (opening) return;
+      opening = true;
+      el.dispatchEvent(new CustomEvent('portfolio:book', { bubbles: true }));
       location.assign(new URL('book/', document.baseURI));
     };
+    window.addEventListener('pageshow', () => { opening = false; lastTouch = -Infinity; });
     el.title = '双击翻阅作品集';
     el.style.touchAction = 'manipulation';
     el.style.userSelect = 'none';

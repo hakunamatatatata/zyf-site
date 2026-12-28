@@ -1,5 +1,8 @@
+import { pageNames, eventPage, bookPages, bookActions, labActions, labPresets, partNames } from './data.mjs';
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+const passive = new Set(['page_view','engagement','section_view','scroll_depth','book_page']);
 
 function breakdown(pages, field) {
   const counts = new Map();
@@ -72,11 +75,17 @@ export function summarize(events, startMs, endMs) {
   }).sort((a, b) => a.at_ms - b.at_ms || a.row_id - b.row_id);
 
   const visitors = new Set();
+  const sessions = new Set();
+  const totals = new Map(Object.keys(pageNames).map(key => [
+    key, { key, pv:0, visitors:new Set(), seconds:0, actions:0 }
+  ]));
+  const readPages = new Map();
   const pages = new Map();
   for (const event of selected) {
     if (event.name !== 'page_view' || pages.has(event.view)) continue;
     pages.set(event.view, { entry: event, seconds: 0, depth: 0 });
     visitors.add(event.visitor);
+    sessions.add(event.session);
     const bucket = bucketOf(event);
     bucket.pv++;
     bucket.visitors.add(event.visitor);
@@ -87,6 +96,13 @@ export function summarize(events, startMs, endMs) {
   selected.forEach((event, order) => {
     const { name, target, view, visitor } = event;
     const page = pages.get(view);
+    const total = totals.get(eventPage(event));
+    if (total && !passive.has(name) && !(name === 'lab_action' && target === 'ready')
+      && !(name === 'book_action' && target === 'read')) total.actions++;
+    if (name === 'book_page' && Object.hasOwn(bookPages, target)) {
+      if (!readPages.has(visitor)) readPages.set(visitor, new Set());
+      readPages.get(visitor).add(target);
+    }
     if (page) {
       page.seconds = Math.max(page.seconds, event.seconds);
       if (name === 'scroll_depth') page.depth = Math.max(page.depth, Number(target));
@@ -95,7 +111,7 @@ export function summarize(events, startMs, endMs) {
       contacts.add(visitor);
       bucketOf(event).contacts.add(visitor);
     }
-    if (event === page?.entry || (name === 'section_view' && target === 'works') ||
+    if ((event === page?.entry && target === 'top') || (name === 'section_view' && target === 'works') ||
         name === 'work_click' || name === 'preview_view' || name === 'email_click') {
       if (!stepsByView.has(view)) stepsByView.set(view, []);
       stepsByView.get(view).push({ event, order });
@@ -109,12 +125,36 @@ export function summarize(events, startMs, endMs) {
   let totalSeconds = 0;
   for (const page of pages.values()) {
     totalSeconds += page.seconds;
+    const total = totals.get(page.entry.target);
+    if (total) {
+      total.pv++;
+      total.visitors.add(page.entry.visitor);
+      total.seconds += page.seconds;
+    }
+    if (page.entry.target !== 'top') continue;
     for (const row of depths) {
       if (page.depth >= Number(row.key)) row.count++;
     }
   }
+  let distinctPages = 0, reachedLast = 0;
+  for (const keys of readPages.values()) {
+    distinctPages += keys.size;
+    if (keys.has('p55')) reachedLast++;
+  }
   return {
-    pv, uv, sessions: funnel[0], avgSeconds: pv ? totalSeconds / pv : 0,
+    pv, uv, sessions: sessions.size, avgSeconds: pv ? totalSeconds / pv : 0,
+    homePV: totals.get('top').pv,
+    pages: Array.from(totals.values(), ({key,pv,visitors,seconds,actions}) => ({
+      key, pv, uv:visitors.size, avgSeconds:pv ? seconds/pv : 0, actions
+    })),
+    reading: { readers:readPages.size, avgPages:readPages.size ? distinctPages/readPages.size : 0, reachedLast },
+    entries: ranking(selected, 'nav_click', ['book','lab']),
+    bookPages: ranking(selected, 'book_page', Object.keys(bookPages)),
+    bookActions: ranking(selected, 'book_action', Object.keys(bookActions)),
+    labActions: ranking(selected, 'lab_action', Object.keys(labActions)),
+    labPresets: ranking(selected, 'lab_preset', Object.keys(labPresets)),
+    labInstalls: ranking(selected, 'lab_install', Object.keys(partNames)),
+    labRemoves: ranking(selected, 'lab_remove', Object.keys(partNames)),
     contacts: contacts.size, contactRate: uv ? contacts.size / uv : 0,
     trend: buckets.map(({ at_ms, pv, visitors, contacts }) => ({
       at_ms, pv, uv: visitors.size, contacts: contacts.size

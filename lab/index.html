@@ -9,11 +9,18 @@
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="thermal.css">
 <link rel="icon" href="qube.svg">
+<style>
+@media(max-width:380px){header:has(#stats-settings:not([hidden])) :is(#save,#plans) .icon{display:none}}
+@media(max-width:340px){header:has(#stats-settings:not([hidden])) .brand img{display:none}}
+</style>
+<script defer src="../assets/js/analytics-config.js"></script>
+<script defer src="../assets/js/track.js"></script>
 </head><body>
 <header><a class="brand" href="../" aria-label="返回朱云飞的作品集" title="返回个人网站"><img src="qube.svg" alt=""><b>QUBE <strong>540</strong></b></a><i></i><h1>风道实验室</h1>
 <div class="grow"></div>
 <div class="history"><button id="undo" title="撤销 · Ctrl Z" data-i="Undo2"></button><button id="redo" title="重做 · Ctrl Shift Z" data-i="Redo2"></button><button id="reset" title="还原照片中的装机状态" data-i="RotateCcw">还原</button></div>
-<i></i><button id="help" title="使用说明与建模依据" data-i="CircleQuestionMark"></button><button id="plans" data-i="FolderOpen">我的方案</button><button class="primary" id="save" data-i="Save">保存方案</button>
+<i></i><button type="button" class="iconOnly" id="stats-settings" hidden title="访问统计" aria-label="访问统计" aria-haspopup="dialog"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M9 15v-4m5 4V5m5 10V8"/></svg></button>
+<button id="help" title="使用说明与建模依据" data-i="CircleQuestionMark"></button><button id="plans" data-i="FolderOpen">我的方案</button><button class="primary" id="save" data-i="Save">保存方案</button>
 </header>
 <main>
 <section id="stage">
