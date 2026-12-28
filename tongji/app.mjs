@@ -6,7 +6,9 @@ import { renderTrend } from './chart.mjs';
 
 const $ = id => document.getElementById(id);
 const config = window.ZYF_ANALYTICS;
-let key = '';
+const online = config?.url && config.key && !config.local;
+const marker = 'zyf-stats-login:' + config?.url;
+let login, expiryTimer, generation = 0;
 let period = 7;
 let range;
 let tab = 'overview';
@@ -124,7 +126,7 @@ async function load(next = period) {
   $('unlock').querySelector('button').disabled = true;
   announce('正在读取统计…');
   try {
-    const events = trialRows || await readEvents(config, key, proposed, controller.signal, n => announce('已读取 ' + fmt(n) + ' 条事件…'));
+    const events = trialRows || await readEvents(config, login?.token || '', proposed, controller.signal, n => announce('已读取 ' + fmt(n) + ' 条事件…'));
     if (controller !== request) return;
     range = proposed;
     period = next;
@@ -136,16 +138,15 @@ async function load(next = period) {
     $('mode').classList.toggle('local', !!config.local || !!trialRows);
     $('updated').textContent = timeText(now) + ' 更新';
     applyFilters();
-    announce('');
+    announce(online && !login?.id ? '浏览器无法保存登录状态，刷新后需重新输入密码。' : '');
   } catch(err) {
     if (controller !== request) return;
     if (err.message === 'denied') {
-      lock();
-      announce('查看密钥无效，请重新输入。',true);
+      endLogin('登录已失效，请重新输入站长密码。');
     } else {
       const retry = $('dash').hidden ? '请检查统计服务后重试。' : '保留上次结果，请稍后刷新。';
       announce('暂时无法读取数据，' + retry,true);
-      if ($('dash').hidden && config.local) {
+      if ($('dash').hidden && (config.local || login)) {
         const button = document.createElement('button');
         button.textContent = '重新连接';
         button.className = 'link';
@@ -163,9 +164,11 @@ async function load(next = period) {
 }
 
 function lock() {
+  generation++;
+  clearTimeout(expiryTimer);
   request?.abort();
   request = null;
-  key = '';
+  login = null;
   rows = []; current = []; matches = []; stats = undefined;
   renderTrend([]);
   $('gate').hidden = false;
@@ -180,17 +183,150 @@ function lock() {
   $('secret').focus();
   announce('');
 }
-$('lock').onclick = () => location.reload();
-$('unlock').onsubmit = event => {
-  event.preventDefault();
-  key = $('secret').value.trim();
-  $('secret').value = '';
-  if (!/^[a-f0-9]{64}$/i.test(key)) { key=''; announce('请输入完整的 64 位查看密钥。',true); return; }
+
+// Only a random record ID goes in localStorage. It also synchronizes logout
+// across tabs. IndexedDB can persist a non-exportable browser key by cloning it.
+async function vault(operation, id, record) {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open('zyf-stats-auth', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('sessions');
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = open.onblocked = () => reject(new Error('storage'));
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('sessions', operation === 'get' ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('sessions');
+      const req = operation === 'put' ? store.put(record, id) : store[operation](id);
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(new Error('storage'));
+    });
+  } finally { db.close(); }
+}
+function savedId() {
+  try { return localStorage.getItem(marker); } catch { return null; }
+}
+function forget(id) {
+  if (!id) return;
+  try { if (savedId() === id) localStorage.removeItem(marker); } catch { /* Still delete the record. */ }
+  vault('delete', id).catch(() => {});
+}
+async function remember(session, version) {
+  const id = crypto.randomUUID();
+  const key = await crypto.subtle.generateKey({ name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(JSON.stringify(session));
+  const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, data);
+  await vault('put', id, { key, iv, cipher });
+  if (generation !== version) return forget(id);
+  const previous = savedId();
+  try { localStorage.setItem(marker, id); } catch { return forget(id); }
+  session.id = id;
+  forget(previous);
+}
+
+async function auth(action, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const r = await fetch(config.url + '/rest/v1/rpc/' + action + '_site_stats', {
+      method:'POST', headers:{ 'Content-Type':'application/json', apikey:config.key },
+      body:JSON.stringify(body), credentials:'omit', redirect:'error', referrerPolicy:'no-referrer',
+      cache:'no-store', keepalive:action === 'logout', signal:controller.signal
+    });
+    if (!r.ok) throw new Error('auth');
+    if (action === 'login') return await r.json();
+  } finally { clearTimeout(timer); }
+}
+function endLogin(message) {
+  forget(login?.id);
+  lock();
+  announce(message);
+}
+function checkExpiry() {
+  clearTimeout(expiryTimer);
+  if (!login) return;
+  const left = login.expires_at - Date.now();
+  if (left <= 0) return endLogin('登录已过期，请重新输入站长密码。');
+  // A 30-day session exceeds the browser's single timeout limit.
+  expiryTimer = setTimeout(checkExpiry, Math.min(DAY, left));
+}
+function enter(session) {
+  if (!/^[a-f0-9]{64}$/.test(session.token) || !Number.isSafeInteger(session.expires_at)) {
+    throw new Error('session');
+  }
+  login = session;
+  checkExpiry();
+  if (!login) return;
+  $('gate').hidden = true;
+  $('lock').hidden = false;
   load();
+}
+async function restore() {
+  const id = savedId();
+  if (id && login?.id === id) return checkExpiry();
+  lock();
+  if (!id) return;
+  const version = generation;
+  $('gate').hidden = true;
+  announce('正在恢复登录…');
+  try {
+    const { key, iv, cipher } = await vault('get', id);
+    const data = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, cipher);
+    if (version === generation) enter({ ...JSON.parse(new TextDecoder().decode(data)), id });
+  } catch {
+    if (version !== generation) return;
+    forget(id);
+    lock();
+    announce('无法恢复登录，请重新输入站长密码。', true);
+  }
+}
+$('lock').onclick = async () => {
+  const token = login?.token;
+  endLogin('已退出登录。');
+  const version = generation;
+  try { if (token) await auth('logout', { session_token:token }); }
+  catch {
+    if (version === generation) announce('本机已退出，服务器未确认注销。', true);
+  }
 };
-if (config?.url && !config.local) {
+$('unlock').onsubmit = async event => {
+  event.preventDefault();
+  const button = $('unlock').querySelector('button');
+  if (!online || button.disabled) return;
+  const passcode = $('secret').value;
+  $('secret').value = '';
+  if (!/^\d{4}$/.test(passcode)) return announce('请输入 4 位数字密码。', true);
+  const version = ++generation;
+  button.disabled = true;
+  announce('正在验证密码…');
+  try {
+    const result = await auth('login', { passcode });
+    if (version !== generation) return;
+    if (result.error === 'rate_limited') {
+      const minutes = Math.max(1, Math.ceil(result.retry_after / 60));
+      return announce('尝试次数过多，请在 ' + minutes + ' 分钟后重试。', true);
+    }
+    if (result.error === 'invalid') return announce('站长密码错误，请重新输入。', true);
+    const session = { token:result.token, expires_at:result.expires_at };
+    try { await remember(session, version); } catch { /* This tab can still use an in-memory session. */ }
+    if (version === generation) enter(session);
+  } catch {
+    if (version === generation) announce('暂时无法验证密码，请稍后重试。', true);
+  } finally {
+    if (version === generation && !login) {
+      button.disabled = false;
+      $('secret').focus();
+    }
+  }
+};
+if (online) {
+  window.addEventListener('storage', event => {
+    if (event.key === marker || event.key === null) restore();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkExpiry(); });
   window.addEventListener('pagehide', lock);
-  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
 }
 
 $('refresh').onclick = () => load();
@@ -323,6 +459,7 @@ $('csv').onclick = () => {
 };
 
 if (config?.local) load();
+else if (online) restore();
 else if (config && !config.url && window.BroadcastChannel && window.crypto?.randomUUID) {
   setupTrial();
   load();
