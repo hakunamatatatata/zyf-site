@@ -1,9 +1,9 @@
 3D · Blender / Zhu Yunfei portfolio
 
-Hand mesh and textures from Godot XR Tools by Miodrag Sejic (DigitalN8m4r3), CC0 1.0.
-Hand_Nails_L, realistic albedo and hand normal map. Adapted in Blender
-with a continuous forearm, new poses and animation for this portfolio.
-https://github.com/GodotVR/godot-xr-tools/tree/6c6189bdfcdf855052ef1aeb9f3e0ec4c7a7eb60/addons/godot-xr-tools/hands
+Hand - Realistic by Dan Ulrich, Blender Studio Human Base Meshes 1.4.1, CC0.
+Left-hand adaptation with a continuous forearm, nail beds, skin colour,
+corrective deformations and poses animated for this book in Blender.
+https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Three.js and GLTFLoader
