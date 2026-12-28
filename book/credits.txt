@@ -1,8 +1,8 @@
 3D · Blender / Zhu Yunfei portfolio
 
 Hand - Realistic by Dan Ulrich, Blender Studio Human Base Meshes 1.4.1, CC0.
-Left-hand adaptation with a continuous forearm, nail beds, skin colour,
-corrective deformations and poses animated for this book in Blender.
+Right-hand adaptation with a fading forearm, articulated grip, nail beds,
+skin colour and poses animated for this book in Blender.
 https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip
 https://creativecommons.org/publicdomain/zero/1.0/
 
