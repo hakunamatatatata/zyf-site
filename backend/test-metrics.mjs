@@ -110,3 +110,32 @@ test('重复事件 ID 不重计，内容排行区分次数和独立访客', () =
   assert.deepEqual(result.previews[0], { key: 'screens', count: 2, visitors: 1 });
   assert.deepEqual(result.notes[0], { key: 'note2', count: 1, visitors: 1 });
 });
+
+test('跨页不重复算访客，子页直达不推高首页漏斗，读到末页与阅读页数分别计算', () => {
+  const book = { view:'v2', placement:'book' };
+  const lab = { view:'v3', placement:'lab' };
+  const result = summary([
+    event(0), event(1,'scroll_depth','100'), event(2,'nav_click','book',{placement:'hero'}),
+    event(3,'page_view','book',{view:'v2'}), event(4,'book_page','p01',book),
+    event(5,'book_page','p55',book), event(6,'book_page','p01',book),
+    event(7,'engagement','book',{view:'v2',seconds:23}),
+    event(8,'nav_click','lab',{placement:'footer'}),
+    event(9,'page_view','lab',{view:'v3'}), event(10,'lab_action','ready',lab),
+    event(11,'lab_action','heat',lab), event(12,'lab_remove','top',lab),
+    event(13,'lab_install','top',lab), event(14,'lab_preset','front',lab),
+    event(15,'page_view','lab',{view:'v4',session:'s2',visitor:'B'})
+  ]);
+  assert.deepEqual([result.pv,result.uv,result.sessions,result.homePV], [4,2,2,1]);
+  assert.deepEqual(result.funnel,[1,0,0,0]);
+  assert.deepEqual(result.depths.map(row=>row.count),[1,1,1,1]);
+  assert.deepEqual(result.pages.find(row=>row.key==='lab'),{key:'lab',pv:2,uv:2,avgSeconds:0,actions:4});
+  assert.equal(result.pages.find(row=>row.key==='book').avgSeconds,23);
+  assert.deepEqual(result.reading,{readers:1,avgPages:2,reachedLast:1});
+  assert.equal(result.bookPages.length,55);
+  assert.equal(result.labInstalls.length,42);
+  assert.deepEqual(result.bookPages[0],{key:'p01',count:2,visitors:1});
+  assert.deepEqual(result.entries.map(r=>r.count),[1,1]);
+  assert.equal(result.labInstalls[0].key,'top');
+  assert.equal(result.labRemoves[0].key,'top');
+  assert.equal(result.labPresets[0].key,'front');
+});
