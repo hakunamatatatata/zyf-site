@@ -5,9 +5,10 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import parts from '../lab/parts.js';
 
-const db = new PGlite();
+const db = new PGlite({ extensions:{ pgcrypto } });
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
 const owner = randomBytes(32).toString('hex');
 const generate = (overrides = {}) => ({
@@ -26,6 +27,8 @@ const read = async (key, from = 0, to = Date.now() + 60000, beforeId = null) =>
 
 before(async () => {
   await db.exec(`
+    create schema extensions;
+    create extension pgcrypto with schema extensions;
     create role anon;
     create role authenticated;
     create schema private;
@@ -49,12 +52,14 @@ after(async () => { await db.close(); });
 
 test('direct reads, writes, sequence access, purge and authenticated RPCs are denied', async () => {
   for (const sql of [
-    'select * from private.site_events', 'select * from private.site_settings',
+    'select * from private.site_events', 'select * from private.site_settings', 'select * from private.site_logins',
     'insert into private.site_events default values', 'delete from private.site_events',
     'update private.site_settings set key_hash = null', 'select private.purge_zyf_events()',
     "select nextval('private.site_events_row_id_seq')"
   ]) await assert.rejects(db.query(sql), { code: '42501' });
   await db.exec('set role authenticated');
+  await assert.rejects(db.query("select public.login_site_stats('0000')"), { code:'42501' });
+  await assert.rejects(db.query("select public.logout_site_stats('')"), { code:'42501' });
   await assert.rejects(read(owner), { code: '42501' });
   await assert.rejects(write(generate()), { code: '42501' });
   await db.exec('set role anon');
@@ -197,4 +202,44 @@ test('session and global rate limits, retention and cursor paging through concur
   await db.exec('set role anon');
   await assert.rejects(read(owner), { code: '42501' });
   assert.equal((await read(replacement)).length, 1000);
+});
+
+test('PIN login, throttling, expiry, single-device logout, rotation and migration', async () => {
+  const pin = '0572';
+  const login = async p => (await db.query('select public.login_site_stats($1) as result',[p])).rows[0].result;
+  const logout = token => db.query('select public.logout_site_stats($1)',[token]);
+  await db.exec('reset role');
+  await configure(owner);
+  await db.query("update private.site_settings set password_hash=extensions.crypt($1,extensions.gen_salt('bf',4))",[pin]);
+  await db.exec('set role anon');
+  for (const k of [pin, owner, null]) await assert.rejects(read(k), {code:'42501'});
+  for (const k of [null, '', '1', 'abcd', '00000']) assert.equal((await login(k)).error,'invalid');
+  const first = await login(pin);
+  assert.match(first.token,/^[a-f0-9]{64}$/);
+  assert.ok(Math.abs(first.expires_at-Date.now()-30*86400000)<60000);
+  const second = await login(pin);
+  assert.notEqual(second.token, first.token);
+  assert.ok((await read(first.token)).length);
+  await logout(first.token);
+  await assert.rejects(read(first.token), {code:'42501'});
+  for (let n=0;n<4;n++) assert.equal((await login('9999')).error,'invalid');
+  assert.deepEqual(await login('9999'), {error:'rate_limited',retry_after:900});
+  assert.equal((await login(pin)).error,'rate_limited');
+  assert.ok((await read(second.token)).length);
+  await db.exec('reset role');
+  await db.exec(schema);
+  await db.exec('set role anon');
+  assert.equal((await login(pin)).error,'rate_limited');
+  assert.ok((await read(second.token)).length);
+  await db.exec("reset role; update private.site_settings set blocked_until=now()-interval '1 minute'; set role anon");
+  assert.equal((await login('9999')).retry_after,1800);
+  await db.exec("reset role; update private.site_settings set blocked_until=null; update private.site_logins set expires_at=now(); set role anon");
+  await assert.rejects(read(second.token), {code:'42501'});
+  const third = await login(pin);
+  assert.ok((await read(third.token)).length);
+  assert.equal((await login('9999')).error,'invalid');
+  await db.exec("reset role; update private.site_settings set password_hash=extensions.crypt('8910',extensions.gen_salt('bf',4)); set role anon");
+  await assert.rejects(read(third.token), {code:'42501'});
+  assert.equal((await login(pin)).error,'invalid');
+  assert.ok((await read((await login('8910')).token)).length);
 });
