@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QUBE 540 · 风道实验室</title>
+<meta name="description" content="在 3D 机箱里拆装配件、翻转风扇、调整负载，观察气流和温度估算，对比不同风道的散热表现。">
+<link rel="canonical" href="https://www.zhuyunfei.com/lab/">
+<link rel="modulepreload" href="three.js">
+<link rel="preload" href="model.bin" as="fetch" crossorigin>
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="thermal.css">
+<link rel="icon" href="qube.svg">
+</head><body>
+<header><a class="brand" href="../" aria-label="返回朱云飞的作品集" title="返回个人网站"><img src="qube.svg" alt=""><b>QUBE <strong>540</strong></b></a><i></i><h1>风道实验室</h1>
+<div class="grow"></div>
+<div class="history"><button id="undo" title="撤销 · Ctrl Z" data-i="Undo2"></button><button id="redo" title="重做 · Ctrl Shift Z" data-i="Redo2"></button><button id="reset" title="还原照片中的装机状态" data-i="RotateCcw">还原</button></div>
+<i></i><button id="help" title="使用说明与建模依据" data-i="CircleQuestionMark"></button><button id="plans" data-i="FolderOpen">我的方案</button><button class="primary" id="save" data-i="Save">保存方案</button>
+</header>
+<main>
+<section id="stage">
+<div id="screen"></div>
+<div class="views float" id="views">
+<button data-view="home" class="active" data-i="Box">自由视角</button><button data-view="left">侧面</button><button data-view="front">前面</button><button data-view="top">顶部</button><button data-view="rear">后面</button>
+</div>
+<div id="toptools" class="float"><button title="保存视图为 PNG" id="photo" data-i="Camera"></button><button id="full" title="全屏视图 · F" data-i="Maximize"></button></div>
+<div id="hint"></div>
+<svg id="dims"></svg>
+<svg id="thermoPoints"></svg>
+<div id="legend" hidden></div>
+<div id="layerTools" hidden></div>
+<section id="zoom" class="float"><button id="plus" title="放大" data-i="Plus"></button><button id="minus" title="缩小" data-i="Minus"></button><i></i><button id="fit" title="适应窗口 · Home" data-i="Scan"></button></section>
+<div id="axes"><svg width="84" height="84"></svg></div>
+<div class="bottom">
+<div id="depth" hidden></div>
+<div id="spread" class="float" hidden><span>间距</span><input type="range" aria-label="爆炸间距" min="1" max="100" value="62"><output>62%</output></div>
+<nav class="float"><button id="explode" data-i="Boxes">爆炸视图</button><button id="measure" data-i="Ruler">尺寸</button><button id="wind" data-i="Wind">风道</button><i></i><button id="animate" title="开关风扇动画" data-i="Play">运转</button></nav>
+<div class="guide"><span data-i="Rotate3d">拖动旋转</span><span data-i="Hand">右键平移</span><span data-i="Mouse">滚轮缩放</span></div>
+</div>
+<div id="soloBar" hidden class="float"><span></span><button id="soloOff" data-i="X">退出单独查看</button></div>
+<div id="loading" role="status"><img src="qube.svg" alt=""><span>正在载入模型 · 6.4 MB</span><a hidden href="./">重新载入</a></div>
+</section>
+<aside>
+<div class="tabs"><button id="parts" data-i="Layers">配件拆装</button><button id="air" class="active" data-i="Wind">风道实验</button></div>
+<div id="selection" hidden></div>
+<div id="tools"><label class="search"><span data-i="Search"></span><input id="query" placeholder="搜索名称或型号" autocomplete="off"><button id="clear" title="清空搜索" data-i="X" hidden></button></label><button title="只看未安装配件" id="offOnly" class="square" data-i="PackageOpen"></button></div>
+<div id="list"></div>
+<div id="metrics" hidden></div>
+<div id="airPanel" hidden></div>
+<footer><div><b id="count"></b><small> 件已安装</small></div><button id="removed">未安装 <b></b><span data-i="ChevronRight"></span></button></footer>
+</aside>
+</main>
+<div id="toast" hidden></div>
+<dialog id="dlg"><div class="modalHead"><h2></h2><button data-i="X" title="关闭"></button></div><div id="dialogbody"></div></dialog>
+<input type="file" id="upload" hidden accept="application/json,.json">
+
+<script type="module" src="lab.js"></script>
+</body></html>

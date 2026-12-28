@@ -1,0 +1,108 @@
+#thermoPoints{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+#stage.sim{background:radial-gradient(ellipse at 49% 45%,#233348,#131f30 61%,#0d1725 100%)}
+#stage.sim:before{background-image:radial-gradient(#697e983f .78px,transparent .93px);background-size:23px 23px}
+.sim .float,.sim #legend,.sim #depth{background:#1b293bed;color:#e0ebfb;border:1px solid #35465c;box-shadow:0 2px 7px #08111a33}
+.sim .float button{color:#d2ddea}
+.sim .float button:hover{background:#31445f}
+.sim .float button.active{background:#425772;color:#fff}
+.sim nav.float button.active{color:#ff9c6c;background:#482f2c}
+.sim .float i{background:#41536c}
+.sim .guide{display:none}
+#layerTools{position:absolute;right:114px;top:21px}
+.mode button{font-size:13px;height:32px;padding:0 10px}
+.mode svg.icon{width:16px;height:16px}
+.sim .mode button.bright{color:#75e5ee}
+.sim #legend{top:83px;left:24px;display:block;padding:10px 14px;border-radius:10px;pointer-events:none;width:185px}
+.scaleTitle{font-size:12px;line-height:17px;color:#c7d3e2;display:flex;justify-content:space-between}
+.scaleTitle small{font:12px "Segoe UI"}
+.scaleGradient{height:6px;border-radius:3px;margin:8px 0 4px}
+.ticks,.arrowKey{display:flex;justify-content:space-between;font:11px/14px 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+#legend:has(.arrowKey){width:204px}
+.sim .bottom{display:flex;flex-direction:column;align-items:center;bottom:18px}
+.sim #depth{display:flex;order:2;gap:13px;align-items:center;border-radius:9px;margin-top:9px;padding:3px 10px 3px 6px;width:100%}
+#depth select{color:#e9eff6;font:12px 'Segoe UI','Microsoft YaHei';border:0;border-radius:5px;padding:3px 6px;background:#2e4056;cursor:pointer}
+#depth input{accent-color:#6edaf7;flex:1;height:4px}
+#depth output{min-width:55px;font-size:12px}
+#hint{font-variant-numeric:tabular-nums;white-space:pre}
+.sim #hint{box-shadow:0 0 0 1px #52677b;background:#0a1524f2}
+#metrics{padding:18px var(--pad) 0;background:white;border-bottom:1px solid #eaedf1}
+.scorebox,.scoretext button,.thermals,.switcher,.loadRow,.valuePair,.zrow,#compare{display:flex;align-items:center}
+.scorebox{gap:19px}
+.gauge{border-radius:50%;flex-shrink:0;width:81px;height:81px;display:grid;justify-content:center;align-content:center;text-align:center;position:relative;background:conic-gradient(var(--tone) var(--v),#e7eef1 var(--v))}
+.gauge:before{content:"";position:absolute;inset:6px;border-radius:50%;background:white}
+.gauge b,.gauge small{position:relative;font:700 30px/32px "Segoe UI",sans-serif;color:var(--tone);font-variant-numeric:tabular-nums}
+.gauge small{color:#8592a0;font:500 11px/13px "Segoe UI";margin-bottom:3px}
+.scoretext button{justify-content:start;height:24px;font-size:16px;font-weight:650;color:#182330;padding:0}
+.scoretext button:hover{color:var(--accent);background:none}
+.scoretext button .icon{width:15px;color:#7f8c9c}
+.scoretext div{font-size:12px;margin:4px 0;color:#4b5a69}
+.scoretext small{font-size:11.5px;color:#778698}
+.thermals{margin:17px -5px 15px;font-variant-numeric:tabular-nums}
+.thermals>div{text-align:center;width:25%;display:flex;flex-direction:column;gap:2px}
+.thermals>div+div{border-left:1px solid #e6e9ed}
+.thermals span{font-size:11.5px;color:#6b7a8c}
+.thermals b{font:650 19px/25px 'Segoe UI',sans-serif;white-space:nowrap}
+.thermals small{margin-left:2px;font-size:11px;color:#6b7a8c;font-weight:500}
+.switcher{background:#edf1f5;padding:3px;border-radius:9px;margin-bottom:14px}
+.switcher button{flex:1;font-size:13px;height:31px;color:#606e7b;border-radius:7px;padding:0 5px}
+.switcher button.active{background:#fff;box-shadow:0 1px 4px #0f25441c;font-weight:600;color:#1c2835}
+#airPanel{padding-top:13px}
+#compare{height:43px;background:#eff5ff;border:1px solid #dfeafb;color:#2862a5;gap:8px;width:100%;padding:0 10px;margin-bottom:12px}
+#compare:hover{background:#e3efff}
+#compare b{font-size:13px;font-weight:600}
+#compare span{font-size:12px;margin-left:auto}
+#compare .icon:last-child{width:15px}
+#airPanel .stat{padding:7px 11px;gap:10px;background:#f6f7f9}
+#airPanel .stat b{font-size:17px}
+#airPanel .stat button{padding:0 9px;height:26px}
+#airPanel .bar.presets{gap:5px;margin:10px 0}
+#airPanel .bar.presets button{font-size:12px;padding:0 3px}
+.presets button:hover{color:#e35627;border-color:#ffab8a}
+.tipline,.zones p,.heatWarning{font-size:12px;color:#697789;margin:10px 0;line-height:1.65}
+.heatWarning{padding:7px 10px;background:#fff4e4;color:#97400e;border-radius:7px}
+.valuePair{justify-content:space-between;font-size:13px;padding:10px 2px;color:#40546a}
+.valuePair button{font-size:12px;height:29px}
+.valuePair b{color:#1c2835;font:600 15px "Segoe UI"}
+.zrow{height:38px;width:100%;color:#465566;gap:8px;font-size:13px;padding:0 6px}
+.zrow i{width:9px;height:9px;border-radius:3px;margin:0 2px}
+.zrow em{margin-left:auto;font:12px 'Segoe UI';color:#798899}
+.zrow b{font:600 14px 'Segoe UI';color:#162739;width:65px;text-align:right}
+.zrow.chosen{background:#eaf3ff}
+.zrow:hover{background:#f0f4f9}
+.zrow+.valuePair{border-top:1px solid var(--line);margin-top:10px;padding-top:15px}
+.loadRow{font-size:13px;color:#364755;gap:8px;min-height:51px;border-bottom:1px solid #edf0f1}
+.loadRow span{width:72px}
+.loadRow input{flex:1;min-width:30px}
+.loadRow output{width:55px;font-weight:600;color:#152130}
+.heatTable{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;margin:5px 0 17px}
+.heatTable th,.heatTable td{text-align:right;padding:8px 5px;border-bottom:1px solid #e3e9f0}
+.heatTable th:first-child,.heatTable td:first-child{text-align:left}
+.heatTable th{background:#f5f7f9;font-weight:600}
+.heatTable td:last-child{font-weight:600}
+#dialogbody .bar button{height:37px;font-size:13px}
+@media(min-width:1800px){#metrics{padding-top:22px}.thermals span{font-size:13px}.thermals b{font-size:22px}.thermals{margin:21px -5px}.sim #legend{width:214px}.mode button{height:35px}}
+@media(max-height:810px){#metrics{padding-top:10px}.gauge{width:69px;height:69px}.gauge b{font-size:24px;line-height:28px}.thermals{margin:10px -4px}.switcher{margin-bottom:9px}#airPanel{padding-top:9px}#layerTools{top:12px}.sim #legend{top:64px}.sim .bottom{bottom:10px}#compare{height:36px;margin-bottom:9px}.fanRow{padding-block:7px}.scoretext button{font-size:15px}}
+@media(max-width:1230px){#layerTools{right:108px}.mode button{font-size:12px;padding:0 7px}.sim #legend{left:14px;width:162px}.views button{padding:0 8px}.thermals b{font-size:17px}.mode i{margin:0 3px}}
+@media(max-width:1050px){#layerTools{top:63px;right:14px}.sim #legend{top:62px;width:140px;padding:6px 10px}.sim .mode .icon{display:none}.sim .mode button{height:27px;padding:0 9px}}
+@media(max-width:850px){.sim #legend{top:auto;bottom:110px}.sim .views{left:8px}#layerTools{top:57px}.sim .bottom{bottom:7px}.thermals span{font-size:11px}.sim #depth{margin-top:5px}}
+@media(max-width:720px){.sim #legend{bottom:5px;left:5px;width:104px;padding:3px 6px}.sim #legend .scaleTitle{font-size:10px}.sim #legend .ticks{font-size:9px}.sim .bottom{right:6px;left:auto;transform:none}.sim #depth{width:220px;gap:4px}.sim #depth input{min-width:20px;width:65px}.sim .bottom nav button{font-size:11px;padding:0 5px}.sim .bottom nav button svg{display:none}.sim #zoom,.sim #axes{display:none}#metrics{padding-top:5px}.gauge{width:53px;height:53px}.gauge b{font-size:19px;line-height:20px}.gauge small{font-size:9px}.scoretext div{margin:0}.scoretext small{display:none}.thermals{margin:4px 0}.switcher{margin-bottom:5px}.switcher button{height:23px}#layerTools{top:50px;right:9px}.sim #legend:has(.arrowKey){width:116px}.arrowKey{flex-direction:column}}
+@media(max-height:620px) and (min-width:721px){#metrics{padding-top:5px}.scoretext small{display:none}.thermals{margin:6px 0}.gauge{width:54px;height:54px}.gauge b{font-size:22px;line-height:22px}.switcher{margin-bottom:5px}}
+#dlg:has(#heatPair){width:min(795px,96vw)}
+#dlg:has(#heatPair) #dialogbody{max-height:calc(92dvh - 64px);padding:14px 21px 20px}
+#dlg:has(#heatPair) #dialogbody p{font-size:12px;line-height:1.6;margin:7px 0 9px}
+#dlg:has(#heatPair) .heatTable{margin:7px 0;font-size:12px}
+#dlg:has(#heatPair) .heatTable td,#dlg:has(#heatPair) .heatTable th{padding:5px 4px}
+.setup{font-size:12px;text-align:center;color:#526171;margin-bottom:10px}
+.duo,.pairTables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.duo figure{margin:0;background:#121f30;border-radius:10px;overflow:hidden;padding:10px 12px}
+.duo figcaption{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:white;font-weight:600;padding:0 2px 8px}
+.duo figcaption small{font-size:13px;color:#8ce6ed}
+.duo canvas{display:block;width:100%;max-width:min(350px,34dvh);margin:auto;border-radius:4px}
+.duoScale{display:flex;align-items:center;gap:12px;font-size:12px;color:#677180;justify-content:center;margin-top:8px}
+.duoScale span{width:35%;height:6px;border-radius:3px}
+#dlg:has(#heatPair) .bar{gap:20px}
+@media(max-width:710px){.pairTables{grid-template-columns:1fr;gap:10px}.duo,#dlg:has(#heatPair) .bar{gap:6px}.duo figure{padding:5px}.duo figcaption,.duo figcaption small{font-size:11px}#dlg:has(#heatPair) #dialogbody{padding:10px}.setup{font-size:11px}}
+.ranks button{height:24px;font-size:12px;color:#17629e;background:#eef6ff;padding:0 7px}
+.ranks button:hover{background:#d9ebff}
+.ranks th,.ranks td{padding:5px 3px}
+@media(max-width:440px){.ranks{font-size:11px}#dialogbody:has(.ranks){padding:12px}}
