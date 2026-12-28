@@ -3,7 +3,8 @@
  * lighting gradient; this surface contains only short-range relief and sheen.
  */
 export function walnut(width = 1536, height = 1024) {
-  const canvas = document.createElement('canvas');
+  const canvas = typeof document==='undefined'
+    ? new OffscreenCanvas(width,height) : document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
@@ -137,4 +138,32 @@ export function walnut(width = 1536, height = 1024) {
   }
   ctx.restore();
   return canvas;
+}
+
+// Keep the loader and the skip button responsive while generating the grain.
+if (typeof document==='undefined') {
+  self.onmessage=()=>{
+    const bitmap=walnut().transferToImageBitmap();
+    self.postMessage(bitmap,[bitmap]);
+    self.close();
+  };
+}
+
+export function prepareWalnut() {
+  return new Promise((resolve,reject)=>{
+    if(!window.OffscreenCanvas || !window.Worker)return reject();
+    const worker=new Worker(import.meta.url,{type:'module'});
+    const stop=()=>{clearTimeout(limit);worker.terminate()};
+    const limit=setTimeout(()=>{stop();reject()},5000);
+    worker.onerror=()=>{stop();reject()};
+    worker.onmessage=({data})=>{
+      stop();
+      const canvas=document.createElement('canvas');
+      canvas.width=data.width; canvas.height=data.height;
+      canvas.getContext('2d').drawImage(data,0,0);
+      data.close();
+      resolve(canvas);
+    };
+    worker.postMessage('start');
+  }).catch(()=>walnut(876,584));
 }
