@@ -20,7 +20,7 @@ function glowMap() {
 export async function modelData(progress) {
   let done=0;
   const files=await Promise.all([0,1,2].map(async i=>{
-    const res=await fetch('./scene-'+i+'.txt?v=petal4');
+    const res=await fetch('./scene-'+i+'.txt?v=motion6');
     if(!res.ok)throw Error('场景资源未加载');
     const data=await res.text();
     progress(++done/4);
@@ -74,7 +74,7 @@ export function project(canvas, gltf, timber) {
       m.color.set(0xa99d8d);
       if(o.name==='PageEdges')o.castShadow=false;
     } else if (m.name.startsWith('Hand')) {
-      // Opacity travels with the forearm through all six pose corrections.
+      // Opacity travels with the forearm through the baked poses.
       // Draw after the book halo, keeping the fingers depth-tested.
       o.renderOrder=1;
       m.transparent=true;
@@ -216,7 +216,7 @@ export function project(canvas, gltf, timber) {
     if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr);
     mixer.setTime(Math.min(t,duration-.0001));
     const movement=smooth(4.45,6.73,t);
-    const binding=clamp((t-1.60)/1.68);
+    const binding=smooth(2.20,3.60,t);
     const bloom=smooth(7.53,8.53,t);
     const settle=smooth(7.39,8.22,t);
     const portrait=clamp((1.17-ratio)*1.95);
@@ -239,7 +239,10 @@ export function project(canvas, gltf, timber) {
     shelves.position.z=-apron*1.45;
     shelves.visible=t<7.1;
     // Reframe on narrow displays without changing the keyframed lens path.
-    const shift=(.96*binding+.28)*portrait*(1-movement);
+    // Keep the leading wrist as well as the title in frame on phones.
+    // Follow the initial pull left, then settle as the cover squares up.
+    const pull=smooth(2.21,2.91,t)*(1-smooth(3.04,3.72,t));
+    const shift=(.28-.41*pull+.057*binding)*portrait*(1-movement);
     cam.setViewOffset(canvas.width,canvas.height,shift*canvas.width/(2*tangent*ratio*10),
                       (rise*settle-.03*portrait*(1-settle))*canvas.height,canvas.width,canvas.height);
     motes.position.y=.14*t;
