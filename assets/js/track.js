@@ -161,7 +161,8 @@
     const placement = sections.includes(id) ? id : id === 'top' ? 'hero' :
       link.closest('.site-header') ? 'header' : 'footer';
     const href = link.getAttribute('href') || '';
-    if (href === './lab/' && link.closest('.site-footer')) send('nav_click', 'lab', 'footer');
+    if (href === './book/' && placement === 'hero') send('nav_click', 'book', 'hero');
+    else if (href === './lab/' && link.closest('.site-footer')) send('nav_click', 'lab', 'footer');
     else if (['portfolio', 'escape', 'solar', 'horse'].includes(work)) send('work_click', work, placement);
     else if (['note4', 'note3', 'note2'].includes(note)) send('note_click', note, placement);
     else if (href.startsWith('mailto:')) send('email_click', 'email', placement);
