@@ -1,25 +1,22 @@
-import {project,modelData,pauseAt,duration} from './cinema.js';
+import {project,modelData,pauseAt,duration} from './cinema.js?v=studio3';
 import {reader} from './reader.js';
-import {walnut} from './walnut.js';
+import {prepareWalnut} from './walnut.js?v=studio3';
 
 const $=s=>document.querySelector(s);
 const body=document.body, stage=$('#stage'), flash=$('#flash');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let film, sceneData, timer, run=0, time=0, wood;
+let film, sceneData, timer, run=0, time=0;
+const timber=prepareWalnut().then(canvas=>{
+  $('#table').append(canvas);
+  return canvas;
+});
 function track(target,name='book_action'){
   document.dispatchEvent(new CustomEvent('site:action',{detail:{name,target}}));
 }
 const book=reader(track);
 const mode=state=>body.dataset.mode=state;
-function table(){
-  if (!wood) {
-    wood=walnut();
-    $('#table').append(wood);
-  }
-  return wood;
-}
 function assemble() {
-  if(!sceneData)sceneData=modelData(p=>body.style.setProperty('--progress',p*100+'%'));
+  if(!sceneData)sceneData=Promise.all([modelData(p=>body.style.setProperty('--progress',p*100+'%')),timber]);
   return sceneData;
 }
 
@@ -29,20 +26,22 @@ async function play(){
   $('#reader').hidden=true;
   $('#intro').classList.remove('fallback');
   mode('loading');
+  clearTimeout(timer);
+  flash.getAnimations().forEach(animation=>animation.cancel());
   flash.style.opacity=0;
   try {
     if (!film) {
-      const data=await assemble();
+      const [data,wood]=await assemble();
       if(id!==run)return;
-      film=project(stage,data,table());
-    }
-    film.resize();
+      body.style.setProperty('--progress','94%');
+      film=project(stage,data,wood);
+    } else film.resize();
     time=0;
-    film.render(0);
     if(reduce.matches) {
       film.render(time=pauseAt);
       mode('hold');
     } else {
+      film.render(0);
       mode('reaching');
       animate(id,pauseAt,()=>mode('hold'));
     }
@@ -62,9 +61,14 @@ function animate(id,end,finish){
     if(run!==id)return;
     const dt=last===undefined?0:Math.min(.115,(now-last)/1000);
     last=now;
-    if (!document.hidden) time=Math.min(time+dt,end);
-    film.render(time);
-    if (time>7.64) flash.style.opacity=((time-7.64)/(duration-7.64))**2;
+    if (!document.hidden && dt>0) {
+      time=Math.min(time+dt,end);
+      film.render(time);
+      if(time>8.08){
+        const k=(time-8.08)/(duration-8.08);
+        flash.style.opacity=k*k*(3-2*k);
+      }
+    }
     if (time>=end)finish();
     else requestAnimationFrame(step);
   }
@@ -74,16 +78,15 @@ function read(lit=false) {
   const id=++run;
   mode('reading');
   if(lit)flash.style.opacity=1;
-  table();
   $('#reader').hidden=false;
   $('#intro').hidden=true;
   book.show();
   clearTimeout(timer);
   timer=setTimeout(()=>{
     if (id!==run)return;
-    flash.animate([{opacity:lit?1:0},{opacity:0}],{duration:lit?820:0});
+    if(lit)flash.animate([{opacity:1},{opacity:0}],{duration:680,easing:'ease-out'});
     flash.style.opacity=0;
-  },lit?220:0);
+  },lit?90:0);
 }
 function resume(){
   if (body.dataset.mode!=='hold')return;
