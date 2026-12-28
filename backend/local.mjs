@@ -26,6 +26,7 @@ const origins = new Set(['http://127.0.0.1:8010', 'http://localhost:8010',
   'http://127.0.0.1:8000', 'http://localhost:8000']);
 const types = { '.css':'text/css', '.html':'text/html', '.mjs':'text/javascript',
   '.js':'text/javascript', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp',
+  '.json':'application/json', '.txt':'text/plain', '.bin':'application/octet-stream',
   '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml' };
 
 async function serve(req,res) {
@@ -63,9 +64,13 @@ async function serve(req,res) {
     return res.end(result === null ? undefined : JSON.stringify(result));
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
-  if (path === '/tongji') return res.writeHead(301, { Location: '/tongji/' }).end();
+  if (/^\/(book|lab|tongji)$/.test(path)) return res.writeHead(301, { Location: path + '/' }).end();
   // Serve only the public application files. Never expose the repository or local database.
-  if (!/^\/(?:(?:assets\/(?:img|js|css)|tongji)\/[a-z0-9_-]+\.[a-z]+|tongji\/|index\.html|sw\.js|site\.webmanifest)?$/i.test(path)) {
+  const publicAsset = /^\/assets\/(?:img|js|css)\/[a-z0-9_-]+\.(?:m?js|css|jpe?g|png|webp|svg)$/i;
+  const appFile = /^\/(?:book|lab|tongji)\/(?:index\.html|[a-z0-9_-]+\.(?:m?js|css|svg))?$/i;
+  const appData = /^\/(?:book\/(?:folio-[0-7]\.json|scene-[0-2]\.txt)|lab\/model\.bin)$/;
+  if (!['/', '/index.html', '/sw.js', '/site.webmanifest'].includes(path) &&
+      !publicAsset.test(path) && !appFile.test(path) && !appData.test(path)) {
     return res.writeHead(404).end();
   }
   const file = join(site, path.endsWith('/') ? path + 'index.html' : path);
