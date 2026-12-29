@@ -121,7 +121,7 @@ begin
       when event_place = 'ideas' then case event_name
         when 'nav_click' then event_target = 'top'
         when 'ideas_action' then event_target in (
-          'idea_spin','idea_respin','idea_refresh','idea_favorite','idea_share','idea_settings',
+          'idea_spin','idea_respin','idea_refresh','idea_favorite','idea_share','idea_settings','idea_multi_role',
           'idea_app','idea_game','idea_web','idea_business','idea_ai_start','idea_ai_success','idea_ai_failure','idea_ai_cancel')
         else false end
       when event_place = 'book' then case event_name

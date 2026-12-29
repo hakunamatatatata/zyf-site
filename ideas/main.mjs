@@ -1,7 +1,7 @@
 import life from './data/life.mjs';
 import design from './data/design.mjs';
 import game from './data/game.mjs';
-import { catalog, makePools, initial, topics, roles, recipes, levels, kinds, extra, keyOf, presetColumns } from './engine.mjs';
+import { catalog, makePools, makeColumnPools, normalizeColumns, initial, roles, recipes, levels, kinds, keyOf, presetColumns } from './engine.mjs';
 import { Ledger } from './ledger.mjs';
 import { suggest } from './references.mjs';
 import { $, escape, options, icon, renderIcons, copy, toast, sound, attachLever, kick, animate, reelMarkup } from './ui.mjs';
@@ -24,17 +24,15 @@ function store(name,value){
   try {localStorage.setItem(key+name,JSON.stringify(value));}catch{warnStorage();}
 }
 let cfg=load('settings',initial());
-if(!recipes[cfg.kind] || !Array.isArray(cfg.cols) || cfg.cols.length<2 || cfg.cols.length>6 ||
-   cfg.cols.some(k=>!Object.hasOwn(roles,k)) || ![cfg.added,cfg.blocked,cfg.enabled].every(Array.isArray))cfg=initial();
-// Old presets always selected four reels. Manually edited columns were saved as recipe 3.
-if (cfg.reelDefaults !== 2 && cfg.cols.length === 4 && recipes[cfg.kind][cfg.recipe]?.[1] === cfg.cols.join(' ')) {
-  cfg.cols = presetColumns(cfg.kind, cfg.recipe);
-}
-if (cfg.reelDefaults !== 2) {
-  cfg.reelDefaults = 2;
-  store('settings', cfg);
-}
-let pools=makePools(index,cfg), round, locked=new Set(),busy=false;
+if (!recipes[cfg.kind] || !normalizeColumns(cfg.cols) ||
+    ![cfg.added,cfg.blocked,cfg.enabled].every(Array.isArray)) cfg=initial();
+// Sites upgraded from the original four-column presets still default to two.
+const originalPreset = cfg.reelDefaults !== 2 && cfg.cols.length === 4 &&
+  recipes[cfg.kind][cfg.recipe]?.[1] === cfg.cols.join(' ');
+cfg.cols = originalPreset ? presetColumns(cfg.kind,cfg.recipe) : normalizeColumns(cfg.cols);
+cfg.reelDefaults = 2;
+store('settings',cfg);
+let pools = makeColumnPools(cfg.cols,makePools(index,cfg)), round, locked=new Set(),busy=false;
 let history=load('history',[]),favorites=load('favorites',[]);
 const ledger=new Ledger(warnStorage);
 function track(target) {
@@ -80,7 +78,13 @@ $('dialog').onclick=e=>{
 };
 function settings(){
   if (busy) return;
-  showSettings(modal,cfg,index,next=>{change(next);track('idea_settings');},async ()=>{await ledger.reset();updateMeter();});
+  showSettings(modal,cfg,index,next=>{
+    const changedToMulti = next.cols.some((column,i) => column.length > 1 && column.join() !== cfg.cols[i]?.join());
+    if (change(next)) {
+      track('idea_settings');
+      if (changedToMulti) track('idea_multi_role');
+    }
+  },async ()=>{await ledger.reset();updateMeter();});
 }
 function inform(text,action,fn){
   const box=$('notice');box.hidden=!text;box.textContent=text;
@@ -89,14 +93,14 @@ function inform(text,action,fn){
     btn.style.marginLeft='12px';btn.onclick=fn;box.append(btn);
   }
 }
-function noOptions(cols){
-  inform(`${cols.map(r=>roles[r]).join('、')}没有可选词语，请调整主题或词类。`,'词库设置',settings);
+function noOptions(columns){
+  inform(`${columns.map(i=>`第 ${i+1} 列`).join('、')}没有可选词语，请调整主题或词类。`,'词库设置',settings);
 }
 function drawBoard(keep=false){
   if(!round)return;
   const n=round.cols.length, reels=$('reels');
   reels.style.setProperty('--cols',n);reels.dataset.n=n;
-  if(!keep)reels.innerHTML=round.items.map((_,i)=>reelMarkup(round,i,pools[round.cols[i]],locked.has(i))).join('');
+  if(!keep)reels.innerHTML=round.items.map((_,i)=>reelMarkup(round,i,pools[i],locked.has(i))).join('');
   updateMeter();
 }
 function favId(r,idea){return JSON.stringify([r.kind,keyOf(r.items),idea.title,idea.body,idea.tip]);}
@@ -112,15 +116,16 @@ function drawCards(){
       <button data-copy="${i}" class="quiet">${icon('copy')}复制</button></div></article>`).join('');
 }
 function change(next){
-  if(busy)return;
-  const collection=makePools(index,next);
-  const missing=next.cols.filter(r=>!collection[r].length);
-  if(missing.length) {updateControls();noOptions(missing);return;}
+  if(busy)return false;
+  const collection=makeColumnPools(next.cols,makePools(index,next));
+  const missing=collection.flatMap((pool,i)=>pool.length ? [] : [i]);
+  if(missing.length) {updateControls();noOptions(missing);return false;}
   cfg=next;pools=collection;locked.clear();
   store('settings',cfg);
   updateControls();
   round=null;$('reels').replaceChildren();drawCards();
   spin(null,true);
+  return true;
 }
 function disable(value){
   busy=value;
@@ -133,8 +138,9 @@ function disable(value){
 }
 async function spin(one=null,instant=false){
   if(busy||$('dialog').open)return;
-  const lists=cfg.cols.map(r=>pools[r]);
-  if(lists.some(l=>!l.length))return noOptions(cfg.cols.filter(r=>!pools[r].length));
+  const lists=pools;
+  const missing=lists.flatMap((pool,i)=>pool.length ? [] : [i]);
+  if (missing.length) return noOptions(missing);
   const frozen=lists.map((_,i)=>(locked.has(i)||(one!==null&&one!==i))?round?.items[i]:null);
   if(frozen.every(Boolean)){toast('全部已锁定，请先解锁一列');return;}
   disable(true);inform('');
@@ -149,7 +155,7 @@ async function spin(one=null,instant=false){
       if(one===null)kick(cfg);
       await animate(cfg,lists,items,frozen);
     }
-    round={kind:cfg.kind,recipe:cfg.recipe,cols:[...cfg.cols],items,date:Date.now()};
+    round={kind:cfg.kind,recipe:cfg.recipe,cols:items.map(item=>item.role),roleColumns:cfg.cols,items,date:Date.now()};
     round.ideas=suggest(round);
     history=[round,...history].slice(0,100);store('history',history);
     drawBoard(!instant && items.every((t,i)=>document.querySelectorAll('.strip .word:not(.ghost)')[i]?.textContent===t.word));drawCards();
@@ -163,11 +169,15 @@ function asText(r,ideas=r.ideas){
   return [kinds[r.kind]+' · '+r.items.map(i=>i.word).join(' × '),...ideas.map(i=>[i.title,i.body,i.tip].join('\n'))].join('\n\n');
 }
 function restore(r){
-  if(r.cols.some((role,i)=>!pools[role]?.some(item=>item.word===r.items[i].word))) {
+  const columns = normalizeColumns(r.roleColumns ?? r.cols);
+  const rolePools = makePools(index,cfg);
+  if(!columns || r.cols.some((role,i)=>!rolePools[role]?.some(item=>item.word===r.items[i].word))) {
     toast('这组包含已排除的词，请先在词库设置中恢复对应词语');return;
   }
-  cfg={...cfg,kind:r.kind,recipe:r.recipe,cols:r.cols};store('settings',cfg);
-  round=structuredClone(r);locked.clear();inform('');
+  cfg={...cfg,kind:r.kind,recipe:r.recipe,cols:columns};store('settings',cfg);
+  pools=makeColumnPools(columns,rolePools);
+  const items = r.items.map((item,i)=>({ ...item, role:r.cols[i] }));
+  round={...structuredClone(r),items,roleColumns:columns};locked.clear();inform('');
   updateControls();drawBoard();drawCards();$('dialog').close();
 }
 function browse(fav){
@@ -204,7 +214,7 @@ function init(){
   $('history').onclick=()=>browse(false);
   $('favorites').onclick=()=>browse(true);
   $('how').onclick=()=>modal('使用说明',`
-    <h3>拉下红色摇杆，或按空格键</h3><p>点锁形按钮保留这个词，点旁边的回转箭头只重摇一列。用列数菜单调整到 2～6 列，在词库设置里逐列选择词类。</p>
+    <h3>拉下红色摇杆，或按空格键</h3><p>点锁形按钮保留这个词，点回转箭头只重摇一列。滚筒可调为 2～6 列。词库设置里每列可以勾选多个词类，也可以在不同列选择相同的词类。</p>
     <h3>选择随机程度</h3><p>务实偏向同一生活主题，平衡保留一部分跨界机会，脑洞倾向不同领域，完全随机在每列的可选词中等概率抽取。</p>
     <h3>组合会重复吗？</h3><p>有序词组在当前浏览器去重，清除网站数据、切换设备或重置防重记录后可以重新抽到。计数器显示当前防重记录数。单个词仍会在不同组合出现。</p>
     <h3>隐私与生成方式</h3><p>三条参考由本地规则生成。点击「AI 深化」后，当前词组和选中的创意参考会发送给 Cloudflare Workers AI。收藏和历史保存在浏览器中。</p>
@@ -226,8 +236,8 @@ function init(){
   };
   $('count').onchange=e=>{
     const n=Number(e.target.value),cols=cfg.cols.slice(0,n);
-    const defaults=[...recipes[cfg.kind][cfg.recipe===3?0:cfg.recipe][1].split(' '),...extra[cfg.kind]];
-    while(cols.length<n)cols.push(defaults.find(r=>!cols.includes(r))||defaults[cols.length]);
+    const defaults=presetColumns(cfg.kind,cfg.recipe===3?0:cfg.recipe,n);
+    while(cols.length<n)cols.push(defaults[cols.length]);
     change({...cfg,recipe:3,cols});
   };
   $('level').onchange=e=>{cfg.level=Number(e.target.value);store('settings',cfg);updateControls();toast('下次抽取使用「'+levels[cfg.level]+'」');};
@@ -240,10 +250,10 @@ function init(){
     locked.has(i)?locked.delete(i):locked.add(i);
     const el=btn.closest('.reel'),value=locked.has(i);
     el.classList.toggle('locked',value);
-    const role=roles[cfg.cols[i]];
-    btn.innerHTML=icon(value?'lock':'open')+role;
-    btn.ariaPressed=String(value);btn.title=(value?'解锁':'锁定')+role;
-    btn.ariaLabel=(value?'解锁':'锁定')+'第'+(i+1)+'列'+role;
+    const roleList=cfg.cols[i].map(role=>roles[role]).join('、');
+    btn.querySelector('.lock-icon').innerHTML=icon(value?'lock':'open');
+    btn.ariaPressed=String(value);
+    btn.ariaLabel=(value?'解锁':'锁定')+'第'+(i+1)+'列（'+roleList+'）';
     el.querySelector('[data-one]').disabled=value;inform('');
   };
   $('cards').onclick=e=>{

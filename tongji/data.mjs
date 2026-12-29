@@ -4,7 +4,8 @@ import parts from '../lab/parts.js';
 export const pageNames = { top:'首页', book:'纸上作品集', lab:'风道实验室', ideas:'创意器' };
 export const ideaActions = {
   idea_spin:'完成抽取', idea_respin:'完成单列重摇', idea_refresh:'换一批创意', idea_favorite:'新增收藏',
-  idea_share:'点击分享', idea_settings:'应用词库设置', idea_app:'切换到 APP', idea_game:'切换到游戏',
+  idea_share:'点击分享', idea_settings:'应用词库设置', idea_multi_role:'保存滚筒词类多选',
+  idea_app:'切换到 APP', idea_game:'切换到游戏',
   idea_web:'切换到网页', idea_business:'切换到创业', idea_ai_start:'发起 AI 深化',
   idea_ai_success:'AI 生成成功', idea_ai_failure:'AI 生成失败', idea_ai_cancel:'取消 AI 等待'
 };

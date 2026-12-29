@@ -25,7 +25,15 @@ export const defaultColumnCount = 2;
 export function presetColumns(kind, recipe, count = defaultColumnCount) {
   const fields = recipes[kind][recipe][1].split(' ');
   const available = new Set([...fields, ...extra[kind], 'action', 'object']);
-  return [...available].slice(0, count);
+  return [...available].slice(0, count).map(role => [role]);
+}
+
+export function normalizeColumns(saved) {
+  if (!Array.isArray(saved) || saved.length < 2 || saved.length > 6) return null;
+  const columns = saved.map(selection => Array.isArray(selection) ? selection : [selection]);
+  if (columns.some(column => !column.length ||
+      column.some(role => typeof role !== 'string' || !Object.hasOwn(roles, role)))) return null;
+  return columns.map(column => Object.keys(roles).filter(role => column.includes(role)));
 }
 
 export const initial = () => ({
@@ -47,11 +55,26 @@ export function makePools(index, {enabled, added, blocked}) {
   for (const [role, list] of index) {
     const unique = new Map();
     for (const item of [...added.filter(a => a.role===role), ...list]) {
-      if (allowed.has(item.topic) && !ban.has(item.word) && !unique.has(item.word)) unique.set(item.word, item);
+      if (allowed.has(item.topic) && !ban.has(item.word) && !unique.has(item.word)) {
+        unique.set(item.word, { ...item, role });
+      }
     }
     pools[role] = [...unique.values()];
   }
   return pools;
+}
+
+export function makeColumnPools(columns, rolePools) {
+  return columns.map(selected => {
+    if (selected.length === 1) return rolePools[selected[0]];
+    const words = new Map();
+    for (const role of selected) {
+      for (const item of rolePools[role]) {
+        if (!words.has(item.word)) words.set(item.word, item);
+      }
+    }
+    return [...words.values()];
+  });
 }
 
 // Rejection sampling avoids modulo bias even when the pool doesn't divide 2^32.

@@ -193,7 +193,7 @@
       'export import snapshot reset fan_flip fan_speed power slice').split(' ')),
     lab_preset: new Set(['photo','up','mix','back','front']),
     lab_install: partKeys, lab_remove: partKeys,
-    ideas_action: new Set(('idea_spin idea_respin idea_refresh idea_favorite idea_share idea_settings ' +
+    ideas_action: new Set(('idea_spin idea_respin idea_refresh idea_favorite idea_share idea_settings idea_multi_role ' +
       'idea_app idea_game idea_web idea_business idea_ai_start idea_ai_success idea_ai_failure idea_ai_cancel').split(' '))
   };
   let pendingReady = false;

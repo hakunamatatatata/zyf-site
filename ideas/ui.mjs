@@ -95,11 +95,14 @@ export function word(w,ghost=false) {
   return `<div class="word${ghost?' ghost':''}" style="--size:${Math.min(16,84/len)}cqw" ${ghost?'aria-hidden="true"':''}>${escape(w)}</div>`;
 }
 export function reelMarkup(s,i,pool,locked) {
-  const role=roles[s.cols[i]],w=s.items[i].word;
+  const selection = s.roleColumns[i];
+  const label = selection.length === 1 ? roles[selection[0]] : selection.length + ' 类';
+  const roleList = selection.map(role => roles[role]).join('、');
+  const w=s.items[i].word;
   return `<div class="reel${locked?' locked':''}">
     <div class="drum"><span class="marker"></span><div class="strip">${word(pick(pool).word,true)}${word(w)}${word(pick(pool).word,true)}</div><span class="marker right"></span></div>
     <div class="reel-tools">
-    <button data-lock="${i}" title="${locked?'解锁':'锁定'}${role}" aria-pressed="${locked}" aria-label="${locked?'解锁':'锁定'}第${i+1}列${role}">${icon(locked?'lock':'open')}${role}</button>
+    <button data-lock="${i}" title="可抽词类：${roleList}" aria-pressed="${locked}" aria-label="${locked?'解锁':'锁定'}第${i+1}列（${roleList}）"><span class="lock-icon">${icon(locked?'lock':'open')}</span>${label}</button>
     <button data-one="${i}" aria-label="单独重摇第${i+1}列" title="只摇这一列" ${locked?'disabled':''}>${icon('rotate')}</button></div></div>`;
 }
 export async function animate(cfg, pools, result, frozen) {
