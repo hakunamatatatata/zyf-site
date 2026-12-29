@@ -31,8 +31,8 @@ test('按展示文本去重的内置词条至少一万个，分类、主题与�
   }
 });
 
-test('默认四列，四大类各三套配方，所有列和可添加词类都有候选', () => {
-  assert.equal(initial().cols.length, 4);
+test('默认两列，四大类各三套配方，所有列和可添加词类都有候选', () => {
+  assert.equal(initial().cols.length, 2);
   assert.equal(kinds.length, 4);
   assert.equal(recipes.length, kinds.length);
   assert.equal(levels.length, 4);
