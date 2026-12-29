@@ -10,6 +10,8 @@
   <link rel="icon" href="../assets/img/favicon-32.png">
   <link rel="stylesheet" href="./machine.css">
   <link rel="stylesheet" href="./controls.css">
+  <script defer src="../assets/js/analytics-config.js"></script>
+  <script defer src="../assets/js/track.js"></script>
   <script type="module" src="./main.mjs"></script>
 </head>
 <body>
@@ -60,7 +62,7 @@
       <button id="share" class="quiet"><i data-icon="share"></i>分享</button>
     </div>
     <section id="cards" aria-label="创意参考" aria-live="polite"><p>正在打开词库…</p></section>
-    <footer><span id="wordCount"></span><button class="quiet" id="how">使用说明<i data-icon="help"></i></button></footer>
+    <footer><span id="wordCount"></span><div class="row"><button class="quiet" id="stats-settings" aria-haspopup="dialog" hidden>访问统计</button><button class="quiet" id="how">使用说明<i data-icon="help"></i></button></div></footer>
     <noscript>请开启 JavaScript 后使用创意器。</noscript>
   </main>
   <dialog id="dialog" aria-labelledby="modalTitle">

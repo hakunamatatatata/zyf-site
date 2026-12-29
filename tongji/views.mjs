@@ -88,12 +88,20 @@ function renderPages(current) {
   const sum = items => items.reduce((n, item) => n + item.count,0);
   $('experiment').innerHTML = highlights([['模型就绪次数',current.labActions.find(r=>r.key==='ready').count],
     ['应用预设次数',sum(current.labPresets)],['配件拆装次数',sum(current.labInstalls)+sum(current.labRemoves)]]);
+  const counts = Object.fromEntries(current.ideaActions.map(({key,count}) => [key,count]));
+  $('pages').insertAdjacentHTML('beforeend', `<section class="activity">
+    <div class="panel-title"><h3>创意器</h3></div>
+    <div class="highlights">${highlights([['主动抽取',counts.idea_spin+counts.idea_respin],
+      ['发起 AI 深化',counts.idea_ai_start],['AI 生成成功',counts.idea_ai_success]])}</div>
+    <div id="ideasRanking"></div></section>`);
+  renderActivity(current, 'ideas', 'ideaActions');
 }
 
 const activity = {
   bookPages:['book_page','书页','展示'], bookActions:['book_action','阅读操作','操作'],
   labActions:['lab_action','实验操作','记录'], labPresets:['lab_preset','风道预设','应用'],
-  labInstalls:['lab_install','配件名称','装上'], labRemoves:['lab_remove','配件名称','拆下']
+  labInstalls:['lab_install','配件名称','装上'], labRemoves:['lab_remove','配件名称','拆下'],
+  ideaActions:['ideas_action','创意器操作','记录']
 };
 export function renderActivity(stats, section, category) {
   const [name,title,verb] = activity[category];

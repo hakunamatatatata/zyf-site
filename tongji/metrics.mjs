@@ -1,4 +1,4 @@
-import { pageNames, eventPage, bookPages, bookActions, labActions, labPresets, partNames } from './data.mjs';
+import { pageNames, eventPage, bookPages, bookActions, labActions, labPresets, partNames, ideaActions } from './data.mjs';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -148,13 +148,14 @@ export function summarize(events, startMs, endMs) {
       key, pv, uv:visitors.size, avgSeconds:pv ? seconds/pv : 0, actions
     })),
     reading: { readers:readPages.size, avgPages:readPages.size ? distinctPages/readPages.size : 0, reachedLast },
-    entries: ranking(selected, 'nav_click', ['book','lab']),
+    entries: ranking(selected, 'nav_click', ['book','lab','ideas']),
     bookPages: ranking(selected, 'book_page', Object.keys(bookPages)),
     bookActions: ranking(selected, 'book_action', Object.keys(bookActions)),
     labActions: ranking(selected, 'lab_action', Object.keys(labActions)),
     labPresets: ranking(selected, 'lab_preset', Object.keys(labPresets)),
     labInstalls: ranking(selected, 'lab_install', Object.keys(partNames)),
     labRemoves: ranking(selected, 'lab_remove', Object.keys(partNames)),
+    ideaActions: ranking(selected, 'ideas_action', Object.keys(ideaActions)),
     contacts: contacts.size, contactRate: uv ? contacts.size / uv : 0,
     trend: buckets.map(({ at_ms, pv, visitors, contacts }) => ({
       at_ms, pv, uv: visitors.size, contacts: contacts.size

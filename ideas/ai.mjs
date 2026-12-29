@@ -20,7 +20,7 @@ async function refine(input, signal) {
   return text.trim();
 }
 
-export function openAI(round, idea, modal) {
+export function openAI(round, idea, modal, track) {
   const input = {
     kind: kinds[round.kind],
     clues: round.items.map(({ word }, i) => ({ role: roles[round.cols[i]], word })),
@@ -50,6 +50,7 @@ export function openAI(round, idea, modal) {
   generate();
 
   async function generate() {
+    track('idea_ai_start');
     const controller = new AbortController();
     const timeout = AbortSignal.timeout(35000);
     activeRequest = controller;
@@ -62,7 +63,9 @@ export function openAI(round, idea, modal) {
       output.textContent = await refine(input, AbortSignal.any([controller.signal, timeout]));
       status.textContent = '生成完成';
       copyAnswer.hidden = false;
+      track('idea_ai_success');
     } catch (error) {
+      track(controller.signal.aborted ? 'idea_ai_cancel' : 'idea_ai_failure');
       if (controller.signal.aborted) status.textContent = '已取消生成。';
       else if (timeout.aborted) status.textContent = '生成超时，请稍后重试。';
       else if (error instanceof TypeError) status.textContent = '暂时连不上在线模型，请稍后重试。';

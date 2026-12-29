@@ -64,11 +64,11 @@ async function serve(req,res) {
     return res.end(result === null ? undefined : JSON.stringify(result));
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
-  if (/^\/(book|lab|tongji)$/.test(path)) return res.writeHead(301, { Location: path + '/' }).end();
+  if (/^\/(book|lab|tongji|ideas)$/.test(path)) return res.writeHead(301, { Location: path + '/' }).end();
   // Serve only the public application files. Never expose the repository or local database.
   const publicAsset = /^\/assets\/(?:img|js|css)\/[a-z0-9_-]+\.(?:m?js|css|jpe?g|png|webp|svg)$/i;
-  const appFile = /^\/(?:book|lab|tongji)\/(?:index\.html|[a-z0-9_-]+\.(?:m?js|css|svg))?$/i;
-  const appData = /^\/(?:book\/(?:folio-[0-7]\.json|scene-[0-2]\.txt)|lab\/model\.bin)$/;
+  const appFile = /^\/(?:book|lab|tongji|ideas)\/(?:index\.html|[a-z0-9_-]+\.(?:m?js|css|svg))?$/i;
+  const appData = /^\/(?:book\/(?:folio-[0-7]\.json|scene-[0-2]\.txt)|lab\/model\.bin|ideas\/data\/(?:life|design|game)\.mjs)$/;
   if (!['/', '/index.html', '/sw.js', '/site.webmanifest'].includes(path) &&
       !publicAsset.test(path) && !appFile.test(path) && !appData.test(path)) {
     return res.writeHead(404).end();
