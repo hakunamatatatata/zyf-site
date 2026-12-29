@@ -104,7 +104,7 @@ begin
     or payload->>'seconds' !~ '^[0-9]{1,5}$' or payload->>'seq' !~ '^[0-9]{1,8}$'
     or payload->>'device' not in ('desktop','tablet','mobile')
     or payload->>'source' not in ('direct','search','zcool','social','github','other','internal')
-    or payload->>'placement' not in ('hero','header','works','about','notes','contact','footer','lightbox','page','book','lab')
+    or payload->>'placement' not in ('hero','header','works','about','notes','contact','footer','lightbox','page','book','lab','ideas')
   then
     raise sqlstate '22023' using message = 'Invalid event fields';
   end if;
@@ -117,7 +117,13 @@ begin
     -- 仅接受固定枚举，禁止上报文件名、方案名、搜索词或设置值。
     or not (case
       when event_name in ('page_view','engagement') then
-        event_place = 'page' and event_target in ('top','book','lab')
+        event_place = 'page' and event_target in ('top','book','lab','ideas')
+      when event_place = 'ideas' then case event_name
+        when 'nav_click' then event_target = 'top'
+        when 'ideas_action' then event_target in (
+          'idea_spin','idea_respin','idea_refresh','idea_favorite','idea_share','idea_settings',
+          'idea_app','idea_game','idea_web','idea_business','idea_ai_start','idea_ai_success','idea_ai_failure','idea_ai_cancel')
+        else false end
       when event_place = 'book' then case event_name
         when 'nav_click' then event_target = 'top'
         when 'book_page' then event_target ~ '^p(0[1-9]|[1-4][0-9]|5[0-5])$'
@@ -145,6 +151,7 @@ begin
         when 'profile_click' then event_target = 'zcool'
         when 'nav_click'    then event_target in ('top','works','about','notes','contact')
           or (event_target in ('book','lab') and event_place in ('hero','header','footer'))
+          or (event_target = 'ideas' and event_place = 'footer')
         when 'theme_change' then event_target in ('dark','light')
         else false end
       end)
