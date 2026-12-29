@@ -6,7 +6,7 @@
   const settings = document.getElementById('stats-settings');
   if (!config || !settings || !window.fetch || !window.crypto?.randomUUID ||
       !window.HTMLDialogElement?.prototype.showModal) return;
-  const page = location.pathname.match(/\/(book|lab)\/(?:index\.html)?$/)?.[1] || 'top';
+  const page = location.pathname.match(/\/(book|lab|ideas)\/(?:index\.html)?$/)?.[1] || 'top';
   const sessionTimeout = 30 * 60000;
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -163,6 +163,7 @@
     const href = link.getAttribute('href') || '';
     if (href === './book/' && placement === 'hero') send('nav_click', 'book', 'hero');
     else if (href === './lab/' && link.closest('.site-footer')) send('nav_click', 'lab', 'footer');
+    else if (href === './ideas/' && link.closest('.site-footer')) send('nav_click', 'ideas', 'footer');
     else if (['portfolio', 'escape', 'solar', 'horse'].includes(work)) send('work_click', work, placement);
     else if (['note4', 'note3', 'note2'].includes(note)) send('note_click', note, placement);
     else if (href.startsWith('mailto:')) send('email_click', 'email', placement);
@@ -191,7 +192,9 @@
     lab_action: new Set(('ready parts air fluid heat arrows fans load zones score compare explode measure save restore ' +
       'export import snapshot reset fan_flip fan_speed power slice').split(' ')),
     lab_preset: new Set(['photo','up','mix','back','front']),
-    lab_install: partKeys, lab_remove: partKeys
+    lab_install: partKeys, lab_remove: partKeys,
+    ideas_action: new Set(('idea_spin idea_respin idea_refresh idea_favorite idea_share idea_settings ' +
+      'idea_app idea_game idea_web idea_business idea_ai_start idea_ai_success idea_ai_failure idea_ai_cancel').split(' '))
   };
   let pendingReady = false;
   document.addEventListener('site:action', ({detail}) => {
