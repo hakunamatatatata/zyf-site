@@ -1,7 +1,13 @@
 import titles from '../book/titles.js';
 import parts from '../lab/parts.js';
 
-export const pageNames = { top:'首页', book:'纸上作品集', lab:'风道实验室' };
+export const pageNames = { top:'首页', book:'纸上作品集', lab:'风道实验室', ideas:'创意器' };
+export const ideaActions = {
+  idea_spin:'完成抽取', idea_respin:'完成单列重摇', idea_refresh:'换一批创意', idea_favorite:'新增收藏',
+  idea_share:'点击分享', idea_settings:'应用词库设置', idea_app:'切换到 APP', idea_game:'切换到游戏',
+  idea_web:'切换到网页', idea_business:'切换到创业', idea_ai_start:'发起 AI 深化',
+  idea_ai_success:'AI 生成成功', idea_ai_failure:'AI 生成失败', idea_ai_cancel:'取消 AI 等待'
+};
 export const bookPages = Object.fromEntries(titles.map((title,i) => {
   const number = String(i+1).padStart(2,'0');
   return ['p'+number, '第 '+number+' 页 · '+title];
@@ -26,10 +32,10 @@ export const labels = {
     preview_view:'预览内页', email_click:'点击邮箱', profile_click:'站酷主页', note_click:'阅读手记',
     nav_click:'站内导航', theme_change:'切换主题', engagement:'停留记录',
     book_page:'阅读书页', book_action:'阅读操作', lab_action:'实验操作', lab_preset:'应用风道预设',
-    lab_install:'装上配件', lab_remove:'拆下配件'
+    lab_install:'装上配件', lab_remove:'拆下配件', ideas_action:'创意器操作'
   },
   target: {
-    ...partNames, ...labPresets, ...labActions, ...bookPages, ...bookActions, ...pageNames,
+    ...partNames, ...labPresets, ...labActions, ...bookPages, ...bookActions, ...pageNames, ...ideaActions,
     works:'精选作品', about:'关于我', notes:'手记', contact:'联系',
     25:'25%', 50:'50%', 75:'75%', 100:'100%', dark:'深色', light:'浅色', email:'联系邮箱', zcool:'站酷主页',
     portfolio:'UX/UI 设计作品集', escape:'探索 / 逃离', solar:'二十四节气 · 一窗知天下', horse:'马儿，马儿',
@@ -37,7 +43,7 @@ export const labels = {
     note4:'以访客至上的网页设计（四）', note3:'以访客至上的网页设计（三）', note2:'以访客至上的网页设计（二）'
   },
   placement: {hero:'首屏',header:'页头',works:'作品区',about:'关于我',notes:'手记',contact:'联系区',
-    footer:'页脚',lightbox:'图片预览',page:'页面',book:'纸上作品集',lab:'风道实验室'},
+    footer:'页脚',lightbox:'图片预览',page:'页面',book:'纸上作品集',lab:'风道实验室',ideas:'创意器'},
   source: {direct:'直接访问',search:'搜索引擎',zcool:'站酷',social:'社交媒体',github:'GitHub',internal:'站内跳转',other:'其他来源'},
   device: {desktop:'电脑',mobile:'手机',tablet:'平板'}
 };
@@ -47,6 +53,7 @@ export function eventPage({name,target,placement}) {
   if (name === 'page_view' || name === 'engagement') return target;
   if (placement === 'book' || name.startsWith('book_')) return 'book';
   if (placement === 'lab' || name.startsWith('lab_')) return 'lab';
+  if (placement === 'ideas' || name === 'ideas_action') return 'ideas';
   return 'top';
 }
 
