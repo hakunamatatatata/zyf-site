@@ -37,6 +37,9 @@ if (cfg.reelDefaults !== 2) {
 let pools=makePools(index,cfg), round, locked=new Set(),busy=false;
 let history=load('history',[]),favorites=load('favorites',[]);
 const ledger=new Ledger(warnStorage);
+function track(target) {
+  document.dispatchEvent(new CustomEvent('site:action', { detail: { name:'ideas_action', target } }));
+}
 
 function updateMeter(){ $('meter').textContent=String(ledger.seen.size).padStart(4,'0'); }
 function updateControls(){
@@ -77,7 +80,7 @@ $('dialog').onclick=e=>{
 };
 function settings(){
   if (busy) return;
-  showSettings(modal,cfg,index,change,async ()=>{await ledger.reset();updateMeter();});
+  showSettings(modal,cfg,index,next=>{change(next);track('idea_settings');},async ()=>{await ledger.reset();updateMeter();});
 }
 function inform(text,action,fn){
   const box=$('notice');box.hidden=!text;box.textContent=text;
@@ -150,6 +153,7 @@ async function spin(one=null,instant=false){
     round.ideas=suggest(round);
     history=[round,...history].slice(0,100);store('history',history);
     drawBoard(!instant && items.every((t,i)=>document.querySelectorAll('.strip .word:not(.ghost)')[i]?.textContent===t.word));drawCards();
+    if (!instant) track(one === null ? 'idea_spin' : 'idea_respin');
     if (one!==null)document.querySelector(`[data-one="${one}"]`)?.focus({preventScroll:true});
   }catch(error){
     console.error(error);inform('这次没有摇成功，请重试。');
@@ -210,7 +214,10 @@ function init(){
   $('kinds').onclick=e=>{
     const btn=e.target.closest('[data-kind]');if(!btn)return;
     const kind=Number(btn.dataset.kind);
-    if(kind!==cfg.kind)change({...cfg,kind,recipe:0,cols:presetColumns(kind,0,cfg.cols.length)});
+    if(kind!==cfg.kind){
+      change({...cfg,kind,recipe:0,cols:presetColumns(kind,0,cfg.cols.length)});
+      if (cfg.kind === kind) track(['idea_app','idea_game','idea_web','idea_business'][kind]);
+    }
   };
   $('recipe').onchange=e=>{
     const recipe=Number(e.target.value);
@@ -242,17 +249,18 @@ function init(){
   $('cards').onclick=e=>{
     const d=e.target.closest('button')?.dataset;if(!d||busy||!round)return;
     if(d.copy!==undefined)copy(asText(round,[round.ideas[d.copy]]));
-    if(d.ai!==undefined)openAI(round,round.ideas[d.ai],modal);
+    if(d.ai!==undefined)openAI(round,round.ideas[d.ai],modal,track);
     if(d.fav!==undefined){
       const idea=round.ideas[d.fav],id=favId(round,idea);
       if(isFavorite(idea)){favorites=favorites.filter(f=>f.id!==id);toast('已取消收藏');}
-      else {favorites.unshift({id,idea,round:structuredClone(round)});toast('已收藏');}
+      else {favorites.unshift({id,idea,round:structuredClone(round)});toast('已收藏');track('idea_favorite');}
       store('favorites',favorites);drawCards();
       document.querySelector(`[data-fav="${d.fav}"]`).focus({preventScroll:true});
     }
   };
   $('refresh').onclick=()=>{
     if(!round)return;
+    track('idea_refresh');
     round.ideas=suggest(round,round.ideas);
     const entry=history.find(r=>r.date===round.date);
     if(entry){entry.ideas=round.ideas;store('history',history);}
@@ -260,6 +268,7 @@ function init(){
   };
   $('share').onclick=async ()=>{
     if(!round)return;
+    track('idea_share');
     const text=asText(round);
     if(navigator.share){
       try {await navigator.share({title:'创意器',text,url:location.origin+'/ideas/'});return;}
