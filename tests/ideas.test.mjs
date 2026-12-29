@@ -5,7 +5,8 @@ import life from '../ideas/data/life.mjs';
 import design from '../ideas/data/design.mjs';
 import game from '../ideas/data/game.mjs';
 import {
-  roles, topics, recipes, kinds, levels, extra, initial, catalog, makePools, int, keyOf, draw
+  roles, topics, recipes, kinds, levels, extra, initial, catalog, makePools, makeColumnPools,
+  normalizeColumns, int, keyOf, draw
 } from '../ideas/engine.mjs';
 import { Ledger } from '../ideas/ledger.mjs';
 import { suggest, promptFor } from '../ideas/references.mjs';
@@ -69,6 +70,32 @@ test('自定义词与内置词统一过滤，跨列屏蔽，排除主题，重�
   const empty = makePools(index, { ...cfg, enabled: [] });
   assert.deepEqual(empty.place, []);
   assert.throws(() => draw([result.place, empty.subject], [], [], 3, new Set()), /没有可选词语/);
+});
+
+test('同列合并多个词类并去重，各列可以重复使用同一词类', () => {
+  const original = normalizeColumns(['people', 'place']);
+  assert.deepEqual(original, [['people'], ['place']]);
+  assert.equal(normalizeColumns([['people'], []]), null);
+  const columns = normalizeColumns([['object', 'place', 'object'], ['place'], ['place', 'people']]);
+  assert.deepEqual(columns, [['place','object'], ['place'], ['people','place']]);
+  const sample = catalog([
+    ['place','home','花园 书房'], ['object','home','花园 笔筒'], ['object','shop','橱柜'],
+    ['people','home','邻居']
+  ]);
+  const lists = makeColumnPools(columns, makePools(sample, {
+    ...initial(), enabled:['home'], blocked:['书房']
+  }));
+  assert.deepEqual(lists.map(list => list.map(item => item.word)), [
+    ['花园','笔筒'], ['花园'], ['邻居','花园']
+  ]);
+  assert.deepEqual(lists[0].map(item => item.role), ['place','object']);
+  assert.equal(lists[1][0].role,'place');
+  const first = draw(lists, [], [], 3, new Set());
+  const frozen = [null,first[1],first[2]];
+  const second = draw(lists, frozen, first, 3, new Set([keyOf(first)]));
+  assert.equal(second[1],first[1]);
+  assert.equal(second[2],first[2]);
+  assert.notEqual(second[0].word,first[0].word);
 });
 
 test('有序展示词组作为防重键，忽略主题元数据，不因词内分隔符而冲突', () => {
