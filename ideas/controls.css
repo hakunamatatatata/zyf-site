@@ -20,6 +20,15 @@ dialog header{position:sticky;top:0;justify-content:space-between;background:#26
 .grid select,.grid input{width:100%}
 .grid label{display:flex;align-items:center;gap:7px;color:#ced0d3;font-size:14px;cursor:pointer}
 .checks{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:14px 0}
+.role-column{margin-block:7px;border:1px solid #ffffff25;border-radius:8px;background:#191a1c}
+.role-column summary{cursor:pointer;padding:9px 10px;min-height:44px}
+.role-column summary strong{margin-right:10px;color:var(--paper);white-space:nowrap}
+.role-column summary span{color:#bdbec3;font-size:13px;overflow-wrap:anywhere}
+.role-options{padding:4px 12px 12px}
+.role-options label{min-height:37px;padding:4px 7px;border-radius:6px}
+.role-options label:has(input:checked){background:#ff783924;color:var(--paper)}
+.role-options input[type=checkbox]{flex:none;width:17px}
+.lock-icon{display:inline-flex}
 .flex{flex:1}
 .line-input{display:flex;gap:8px}
 .line-input input{flex:1;width:0}
