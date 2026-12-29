@@ -20,7 +20,7 @@ function glowMap() {
 export async function modelData(progress) {
   let done=0;
   const files=await Promise.all([0,1,2].map(async i=>{
-    const res=await fetch('./scene-'+i+'.txt?v=motion6');
+    const res=await fetch('./scene-'+i+'.txt?v=hand7');
     if(!res.ok)throw Error('场景资源未加载');
     const data=await res.text();
     progress(++done/4);
@@ -80,8 +80,8 @@ export function project(canvas, gltf, timber) {
       m.transparent=true;
       m.depthWrite=true;
       m.alphaTest=.002;
-      m.color.set(0xd1d5dc);
-      m.roughness=.565;
+      m.color.set(0xe4e1df);
+      m.roughness=.53;
       m.side=0;
       // Match the fade in the spotlight's depth pass. Stable coverage in
       // shadow-map space lets the existing PCF filter soften the penumbra.
@@ -116,27 +116,29 @@ export function project(canvas, gltf, timber) {
         `);
         shader.fragmentShader=folds+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
           #include <roughnessmap_fragment>
-          float nail=smoothstep(.79,.87,vColor.r);
+          float nail=smoothstep(.77,.865,vColor.r);
           roughnessFactor -= .26*nail;
         `).replace('#include <opaque_fragment>',`
           vec3 eye=normalize(vViewPosition);
           float edge=1.0-max(0.0,dot(normal,eye));
           float wrap=smoothstep(-.6,1.,dot(normal,vec3(.36,.83,.42)));
-          float bounce=.042+.15*wrap+.217*edge*edge;
-          outgoingLight+=diffuseColor.rgb*vec3(1.,.81,.73)*bounce;
+          float bounce=.045+.165*wrap+.204*edge*edge;
+          outgoingLight+=diffuseColor.rgb*vec3(1.,.89,.84)*bounce;
           float shine=max(0.,dot(normal,normalize(eye+vec3(.53,.79,.31))));
-          outgoingLight+=vec3(1.,.91,.85)*(.034*pow(shine,12.)+.24*nail*pow(shine,60.));
+          outgoingLight+=vec3(1.,.91,.85)*(.038*pow(shine,12.)+.26*nail*pow(shine,50.));
+          // A slightly cooler, translucent nail plate over the warm pad.
+          outgoingLight=mix(outgoingLight,outgoingLight*vec3(.88,.93,1.07)+vec3(.029,.019,.018),nail);
           float t=jointUV.y;
           float u=jointUV.x+.052*t*t-.022*t;
           float d=fract(u+.5)-.5;
-          float fine=1.-smoothstep(.032,.10,fwidth(u));
+          float fine=1.-smoothstep(.045,.17,fwidth(u));
           float band=1.-smoothstep(.012,.104,abs(d));
           float crease=1.-smoothstep(.002,.026,min(abs(d-.024),abs(d+.042+.02*t)));
-          outgoingLight*=1.-vec3(.65,.94,1.)*(.075*band+.15*fine*crease)*(1.-smoothstep(.35,.93,abs(t)));
+          outgoingLight*=1.-vec3(.65,.94,1.)*(.10*band+.164*fine*crease)*(1.-smoothstep(.35,.93,abs(t)));
           // A soft shoulder preserves the skin and nail colour right next
           // to the luminous paper, even as the page light turns toward us.
           float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
-          float excess=max(peak-.3,0.);
+          float excess=max(peak-.32,0.);
           outgoingLight*=(peak-excess+excess/(1.+1.77*excess))/max(.001,peak);
           #include <opaque_fragment>
         `);

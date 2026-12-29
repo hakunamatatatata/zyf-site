@@ -1,4 +1,4 @@
-import {project,modelData,pauseAt,duration} from './cinema.js?v=motion6';
+import {project,modelData,pauseAt,duration} from './cinema.js?v=hand7';
 import {reader} from './reader.js';
 import {prepareWalnut} from './walnut.js?v=studio3';
 
