@@ -1,7 +1,7 @@
 import life from './data/life.mjs';
 import design from './data/design.mjs';
 import game from './data/game.mjs';
-import { catalog, makePools, initial, topics, roles, recipes, levels, kinds, extra, keyOf } from './engine.mjs';
+import { catalog, makePools, initial, topics, roles, recipes, levels, kinds, extra, keyOf, presetColumns } from './engine.mjs';
 import { Ledger } from './ledger.mjs';
 import { suggest } from './references.mjs';
 import { $, escape, options, icon, renderIcons, copy, toast, sound, attachLever, kick, animate, reelMarkup } from './ui.mjs';
@@ -26,6 +26,14 @@ function store(name,value){
 let cfg=load('settings',initial());
 if(!recipes[cfg.kind] || !Array.isArray(cfg.cols) || cfg.cols.length<2 || cfg.cols.length>6 ||
    cfg.cols.some(k=>!Object.hasOwn(roles,k)) || ![cfg.added,cfg.blocked,cfg.enabled].every(Array.isArray))cfg=initial();
+// Old presets always selected four reels. Manually edited columns were saved as recipe 3.
+if (cfg.reelDefaults !== 2 && cfg.cols.length === 4 && recipes[cfg.kind][cfg.recipe]?.[1] === cfg.cols.join(' ')) {
+  cfg.cols = presetColumns(cfg.kind, cfg.recipe);
+}
+if (cfg.reelDefaults !== 2) {
+  cfg.reelDefaults = 2;
+  store('settings', cfg);
+}
 let pools=makePools(index,cfg), round, locked=new Set(),busy=false;
 let history=load('history',[]),favorites=load('favorites',[]);
 const ledger=new Ledger(warnStorage);
@@ -97,7 +105,7 @@ function drawCards(){
     <div class="card-label"><b>0${i+1}</b>${escape(idea.label)}
     <button data-fav="${i}" class="quiet icon fav" aria-label="收藏第${i+1}条" title="${isFavorite(idea)?'取消收藏':'收藏'}" aria-pressed="${isFavorite(idea)}">${icon('star')}</button></div>
     <h3>${escape(idea.title)}</h3><p>${escape(idea.body)}</p><p class="tip">${escape(idea.tip)}</p>
-    <div class="actions"><button class="quiet ai" data-ai="${i}">${icon('spark')}AI 深化</button>
+    <div class="actions"><button class="quiet ai" data-ai="${i}" title="将本组词语和这条参考发送给在线模型">${icon('spark')}AI 深化</button>
       <button data-copy="${i}" class="quiet">${icon('copy')}复制</button></div></article>`).join('');
 }
 function change(next){
@@ -195,19 +203,19 @@ function init(){
     <h3>拉下红色摇杆，或按空格键</h3><p>点锁形按钮保留这个词，点旁边的回转箭头只重摇一列。用列数菜单调整到 2～6 列，在词库设置里逐列选择词类。</p>
     <h3>选择随机程度</h3><p>务实偏向同一生活主题，平衡保留一部分跨界机会，脑洞倾向不同领域，完全随机在每列的可选词中等概率抽取。</p>
     <h3>组合会重复吗？</h3><p>有序词组在当前浏览器去重，清除网站数据、切换设备或重置防重记录后可以重新抽到。计数器显示当前防重记录数。单个词仍会在不同组合出现。</p>
-    <h3>隐私与生成方式</h3><p>三条参考由本地规则生成。自定义词、收藏、历史只存在本浏览器。AI 深化需主动开启。选择在线模型后，点击发送才会将选中素材交给你指定的服务。</p>
+    <h3>隐私与生成方式</h3><p>三条参考由本地规则生成。点击「AI 深化」后，当前词组和选中的创意参考会发送给 Cloudflare Workers AI。收藏和历史保存在浏览器中。</p>
     <h3>词语从哪里来？</h3><p>词条自行编写。分类和选词参考<a href="https://www.cp.com.cn/book/978-7-100-08868-8_13.html" target="_blank" rel="noopener">《现代汉语分类词典》</a>、<a href="https://www.cp.com.cn/book/b17238d6-9.html" target="_blank" rel="noopener">《现代汉语常用词表》</a>和<a href="https://www.stats.gov.cn/xxgk/sjfb/zxfb2020/202410/t20241031_1957217.html" target="_blank" rel="noopener">全国时间利用调查</a>的生活活动分类。</p>`);
   $('audio').onclick=()=>{cfg.mute=!cfg.mute;updatePrefs();store('settings',cfg);toast(cfg.mute?'音效已关':'音效已开');};
   $('motion').onclick=()=>{cfg.reduce=!cfg.reduce;updatePrefs();store('settings',cfg);toast(cfg.reduce?'已减少动效':'已跟随系统动效设置');};
   $('kinds').onclick=e=>{
     const btn=e.target.closest('[data-kind]');if(!btn)return;
     const kind=Number(btn.dataset.kind);
-    if(kind!==cfg.kind)change({...cfg,kind,recipe:0,cols:recipes[kind][0][1].split(' ')});
+    if(kind!==cfg.kind)change({...cfg,kind,recipe:0,cols:presetColumns(kind,0,cfg.cols.length)});
   };
   $('recipe').onchange=e=>{
     const recipe=Number(e.target.value);
     if(recipe===3){cfg.recipe=3;store('settings',cfg);settings();return;}
-    change({...cfg,recipe,cols:recipes[cfg.kind][recipe][1].split(' ')});
+    change({...cfg,recipe,cols:presetColumns(cfg.kind,recipe,cfg.cols.length)});
   };
   $('count').onchange=e=>{
     const n=Number(e.target.value),cols=cfg.cols.slice(0,n);

@@ -20,8 +20,16 @@ export const recipes = [
 ];
 export const levels = ['务实','平衡','脑洞','完全随机'];
 export const extra = [['tech','mood'],['limit','style'],['style','motion'],['channel','place']];
+export const defaultColumnCount = 2;
+
+export function presetColumns(kind, recipe, count = defaultColumnCount) {
+  const fields = recipes[kind][recipe][1].split(' ');
+  const available = new Set([...fields, ...extra[kind], 'action', 'object']);
+  return [...available].slice(0, count);
+}
+
 export const initial = () => ({
-  kind:0, recipe:0, cols:recipes[0][0][1].split(' '), level:1, enabled:Object.keys(topics),
+  kind:0, recipe:0, cols:presetColumns(0, 0), level:1, enabled:Object.keys(topics),
   added:[], blocked:[], mute:false, reduce:false
 });
 
