@@ -114,6 +114,7 @@ test('重复事件 ID 不重计，内容排行区分次数和独立访客', () =
 test('跨页不重复算访客，子页直达不推高首页漏斗，读到末页与阅读页数分别计算', () => {
   const book = { view:'v2', placement:'book' };
   const lab = { view:'v3', placement:'lab' };
+  const ideas = { view:'v5', placement:'ideas' };
   const result = summary([
     event(0), event(1,'scroll_depth','100'), event(2,'nav_click','book',{placement:'hero'}),
     event(3,'page_view','book',{view:'v2'}), event(4,'book_page','p01',book),
@@ -123,9 +124,14 @@ test('跨页不重复算访客，子页直达不推高首页漏斗，读到末�
     event(9,'page_view','lab',{view:'v3'}), event(10,'lab_action','ready',lab),
     event(11,'lab_action','heat',lab), event(12,'lab_remove','top',lab),
     event(13,'lab_install','top',lab), event(14,'lab_preset','front',lab),
-    event(15,'page_view','lab',{view:'v4',session:'s2',visitor:'B'})
+    event(15,'page_view','lab',{view:'v4',session:'s2',visitor:'B'}),
+    event(16,'nav_click','ideas',{placement:'footer'}),
+    event(17,'page_view','ideas',{view:'v5'}),
+    event(18,'ideas_action','idea_spin',ideas),
+    event(19,'ideas_action','idea_ai_start',ideas),
+    event(20,'ideas_action','idea_ai_success',ideas)
   ]);
-  assert.deepEqual([result.pv,result.uv,result.sessions,result.homePV], [4,2,2,1]);
+  assert.deepEqual([result.pv,result.uv,result.sessions,result.homePV], [5,2,2,1]);
   assert.deepEqual(result.funnel,[1,0,0,0]);
   assert.deepEqual(result.depths.map(row=>row.count),[1,1,1,1]);
   assert.deepEqual(result.pages.find(row=>row.key==='lab'),{key:'lab',pv:2,uv:2,avgSeconds:0,actions:4});
@@ -134,7 +140,9 @@ test('跨页不重复算访客，子页直达不推高首页漏斗，读到末�
   assert.equal(result.bookPages.length,55);
   assert.equal(result.labInstalls.length,42);
   assert.deepEqual(result.bookPages[0],{key:'p01',count:2,visitors:1});
-  assert.deepEqual(result.entries.map(r=>r.count),[1,1]);
+  assert.deepEqual(result.entries.map(r=>r.count),[1,1,1]);
+  assert.deepEqual(result.pages.find(row=>row.key==='ideas'),{key:'ideas',pv:1,uv:1,avgSeconds:0,actions:3});
+  assert.deepEqual(result.ideaActions.find(row=>row.key==='idea_ai_success'),{key:'idea_ai_success',count:1,visitors:1});
   assert.equal(result.labInstalls[0].key,'top');
   assert.equal(result.labRemoves[0].key,'top');
   assert.equal(result.labPresets[0].key,'front');
