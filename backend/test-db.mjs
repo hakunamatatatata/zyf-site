@@ -124,7 +124,9 @@ test('accept cross-page visits, 55 reader pages, lab controls and every modeled 
   const pages = Array.from({ length: 55 }, (_, i) => 'p' + String(i + 1).padStart(2, '0'));
   const cases = [
     ['hero', 'nav_click', ['book']], ['header', 'nav_click', ['book']], ['footer', 'nav_click', ['lab']],
-    ['book', 'nav_click', ['top']], ['lab', 'nav_click', ['top']],
+    ['book', 'nav_click', ['top']], ['lab', 'nav_click', ['top']], ['ideas', 'nav_click', ['top']],
+    ['footer', 'nav_click', ['ideas']],
+    ['ideas', 'ideas_action', ['idea_spin','idea_ai_start','idea_ai_success','idea_ai_failure','idea_ai_cancel']],
     ['book', 'book_page', [...pages, 'p01']],
     ['book', 'book_action', ['skip','continue','read','replay','contents','jump','zoom','full']],
     ['lab', 'lab_action', ['ready','parts','air','fluid','heat','arrows','fans','load','zones','score','compare',
@@ -134,7 +136,7 @@ test('accept cross-page visits, 55 reader pages, lab controls and every modeled 
   ];
   const events = [];
   for (const [placement, name, targets] of cases) {
-    const target = ['book','lab'].includes(placement) ? placement : 'top';
+    const target = ['book','lab','ideas'].includes(placement) ? placement : 'top';
     const page = generate({ target, visitor, source:'internal' });
     const action = (seq, name, target, placement) => ({
       ...page, id:randomUUID(), seq, name, target, placement, seconds:seq
@@ -155,7 +157,9 @@ test('reject arbitrary input, mismatched placements, invalid book pages and unkn
     ['book', 'nav_click', 'lab'], ['page', 'nav_click', 'book'], ['lab', 'section_view', 'works'],
     ['lab', 'lab_install', '用户输入'], ['lab', 'lab_remove', 'slot8'], ['book', 'lab_remove', 'cpu'],
     ['lab', 'lab_preset', 'My preset'], ['lab', 'lab_action', 'my plan.json'], ['page', 'lab_action', 'heat'],
-    ['lab', 'lab_action', '1800'], ['lab', 'lab_action', 'fan_speed=1800']
+    ['lab', 'lab_action', '1800'], ['lab', 'lab_action', 'fan_speed=1800'],
+    ['page', 'ideas_action', 'idea_spin'], ['ideas', 'ideas_action', '用户自定义词语'],
+    ['header', 'nav_click', 'ideas']
   ];
   const count = (await read(owner)).length;
   for (const [placement, name, target] of invalid) {
