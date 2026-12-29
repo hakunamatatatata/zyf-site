@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>创意器 · 朱云飞</title>
+  <meta name="description" content="拉动摇杆，碰撞生活词语，获得 APP、游戏、网页和创业灵感。自由组合 2 到 6 列，收藏点子，按需用 AI 深化。">
+  <meta name="theme-color" content="#131416">
+  <link rel="canonical" href="https://www.zhuyunfei.com/ideas/">
+  <link rel="icon" href="../assets/img/favicon-32.png">
+  <link rel="stylesheet" href="./machine.css">
+  <link rel="stylesheet" href="./controls.css">
+  <script type="module" src="./main.mjs"></script>
+</head>
+<body>
+  <header class="top shell">
+    <a href="../" class="quiet"><i data-icon="back"></i>返回首页</a>
+    <nav aria-label="我的创意">
+      <button id="audio" class="quiet icon" aria-label="音效"></button>
+      <button id="motion" class="quiet icon" aria-label="减少动效"><i data-icon="motion"></i></button>
+      <span class="rule"></span>
+      <button id="history" class="quiet"><i data-icon="history"></i>历史<span class="wide">记录</span></button>
+      <button id="favorites" class="quiet"><i data-icon="star"></i><span class="wide">我的</span>收藏<b id="favCount" hidden></b></button>
+    </nav>
+  </header>
+  <main class="shell">
+    <div class="mast">
+      <h1><svg class="logo" viewBox="0 0 52 46" fill="currentColor" aria-hidden="true"><path d="M19 0h10L10 46H0zm16 0h10L26 46H16zm10 15 6 12-8 19H32z"/></svg>创意器<span>IDEA<br>MACHINE</span></h1>
+      <div id="kinds" role="group" aria-label="创意类型"></div>
+    </div>
+
+    <section class="machine" aria-label="创意滚筒" id="machine">
+      <div class="lever-area">
+        <button id="lever" title="点击或向下拉动摇杆" aria-label="拉下摇杆">
+          <span class="joint"></span><span class="track"></span><span class="grip"><span class="stem"></span><span class="ball"></span></span><span class="hub"></span>
+          <span class="pull"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 3 7 6 7-6m-14 7 7 6 7-6" stroke="currentColor" stroke-width="2" fill="none"/></svg></span>
+        </button>
+      </div>
+      <div class="box">
+        <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+        <div class="tools">
+          <label class="select"><i data-icon="layers"></i><select id="recipe" aria-label="组合公式"></select><i data-icon="down"></i></label>
+          <label class="select"><i data-icon="cols"></i><select id="count" aria-label="滚筒列数"></select><i data-icon="down"></i></label>
+          <label class="select"><i data-icon="mix"></i><select id="level" aria-label="随机程度"></select><i data-icon="down"></i></label>
+          <button id="settings" class="quiet"><i data-icon="settings"></i>词库设置</button>
+        </div>
+        <div id="reels" aria-label="当前词组"></div>
+        <div class="deck">
+          <div class="meter" title="当前设备抽取的组合数"><span class="led"></span><span id="meter">0000</span><small>组</small></div>
+          <button id="spin"><i data-icon="shuffle"></i><span>摇一次</span><kbd>SPACE</kbd></button>
+          <div class="speaker" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+    <div id="notice" role="status" hidden></div>
+    <div class="results">
+      <h2><i data-icon="spark"></i>创意参考</h2>
+      <button id="refresh" class="quiet"><i data-icon="rotate"></i>换一批</button>
+      <span class="rule"></span>
+      <button id="share" class="quiet"><i data-icon="share"></i>分享</button>
+    </div>
+    <section id="cards" aria-label="创意参考" aria-live="polite"><p>正在打开词库…</p></section>
+    <footer><span id="wordCount"></span><button class="quiet" id="how">使用说明<i data-icon="help"></i></button></footer>
+    <noscript>请开启 JavaScript 后使用创意器。</noscript>
+  </main>
+  <dialog id="dialog" aria-labelledby="modalTitle">
+    <header><h2 id="modalTitle"></h2><button class="quiet icon" id="close" aria-label="关闭"><i data-icon="close"></i></button></header>
+    <div id="content"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script type="module">
+    window.addEventListener('error', e=>{
+      if (e.target?.src?.endsWith('main.mjs') || document.querySelector('#cards').textContent.includes('正在打开词库')) {
+        document.querySelector('#cards').textContent='暂时无法打开词库，请检查网络后刷新页面。';
+      }
+    }, true);
+  </script>
+</body>
+</html>
