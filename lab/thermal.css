@@ -37,9 +37,10 @@
 .scoretext button .icon{width:15px;color:#7f8c9c}
 .scoretext div{font-size:12px;margin:4px 0;color:#4b5a69}
 .scoretext small{font-size:11.5px;color:#778698}
-.thermals{margin:17px -5px 15px;font-variant-numeric:tabular-nums}
-.thermals>div{text-align:center;width:25%;display:flex;flex-direction:column;gap:2px}
+.thermals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 0;margin:15px 0;font-variant-numeric:tabular-nums}
+.thermals>div{text-align:center;min-width:0;display:flex;flex-direction:column;gap:2px}
 .thermals>div+div{border-left:1px solid #e6e9ed}
+.thermals>div:nth-child(4){border-left:0}
 .thermals span{font-size:11.5px;color:#6b7a8c}
 .thermals b{font:650 19px/25px 'Segoe UI',sans-serif;white-space:nowrap}
 .thermals small{margin-left:2px;font-size:11px;color:#6b7a8c;font-weight:500}
@@ -106,3 +107,6 @@
 .ranks button:hover{background:#d9ebff}
 .ranks th,.ranks td{padding:5px 3px}
 @media(max-width:440px){.ranks{font-size:11px}#dialogbody:has(.ranks){padding:12px}}
+
+.hardwareNote{display:grid;gap:5px;padding:13px 14px;margin:12px 0;background:#eef5f4;border:1px solid #d8e7e4;border-radius:10px;font-size:11px;line-height:1.6;color:#48635f}.hardwareNote b{font-size:12px;color:#146a5e}.hardwareNote span{display:block}
+.rankScroll{overflow-x:auto}.rankScroll table{min-width:520px}
