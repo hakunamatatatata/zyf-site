@@ -130,7 +130,7 @@ test('accept cross-page visits, 55 reader pages, lab controls and every modeled 
     ['book', 'book_page', [...pages, 'p01']],
     ['book', 'book_action', ['skip','continue','read','replay','contents','jump','zoom','full']],
     ['lab', 'lab_action', ['ready','parts','air','fluid','heat','arrows','fans','load','zones','score','compare',
-      'explode','measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice']],
+      'explode','measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice','baffle_width']],
     ['lab', 'lab_preset', ['photo','up','mix','front','back']],
     ['lab', 'lab_install', Object.keys(parts)], ['lab', 'lab_remove', Object.keys(parts)]
   ];
