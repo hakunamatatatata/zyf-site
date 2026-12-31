@@ -5,20 +5,20 @@
 <meta name="description" content="在 3D 机箱里拆装配件、翻转风扇、调整负载，观察气流和温度估算，对比不同风道的散热表现。">
 <link rel="canonical" href="https://www.zhuyunfei.com/lab/">
 <link rel="modulepreload" href="three.js">
-<link rel="preload" href="model.bin" as="fetch" crossorigin>
+<link rel="preload" href="model.bin?v=installed-5060ti" as="fetch" crossorigin>
 <link rel="stylesheet" href="lab.css">
-<link rel="stylesheet" href="thermal.css">
+<link rel="stylesheet" href="thermal.css?v=installed-5060ti">
 <link rel="icon" href="qube.svg">
 <style>
 @media(max-width:380px){header:has(#stats-settings:not([hidden])) :is(#save,#plans) .icon{display:none}}
 @media(max-width:340px){header:has(#stats-settings:not([hidden])) .brand img{display:none}}
 </style>
 <script defer src="../assets/js/analytics-config.js"></script>
-<script defer src="../assets/js/track.js"></script>
+<script defer src="../assets/js/track.js?v=installed-5060ti"></script>
 </head><body>
 <header><a class="brand" href="../" aria-label="返回朱云飞的作品集" title="返回个人网站"><img src="qube.svg" alt=""><b>QUBE <strong>540</strong></b></a><i></i><h1>风道实验室</h1>
 <div class="grow"></div>
-<div class="history"><button id="undo" title="撤销 · Ctrl Z" data-i="Undo2"></button><button id="redo" title="重做 · Ctrl Shift Z" data-i="Redo2"></button><button id="reset" title="还原照片中的装机状态" data-i="RotateCcw">还原</button></div>
+<div class="history"><button id="undo" title="撤销 · Ctrl Z" data-i="Undo2"></button><button id="redo" title="重做 · Ctrl Shift Z" data-i="Redo2"></button><button id="reset" title="还原最新装机状态" data-i="RotateCcw">还原</button></div>
 <i></i><button type="button" class="iconOnly" id="stats-settings" hidden title="访问统计" aria-label="访问统计" aria-haspopup="dialog"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M9 15v-4m5 4V5m5 10V8"/></svg></button>
 <button id="help" title="使用说明与建模依据" data-i="CircleQuestionMark"></button><button id="plans" data-i="FolderOpen">我的方案</button><button class="primary" id="save" data-i="Save">保存方案</button>
 </header>
@@ -43,7 +43,7 @@
 <div class="guide"><span data-i="Rotate3d">拖动旋转</span><span data-i="Hand">右键平移</span><span data-i="Mouse">滚轮缩放</span></div>
 </div>
 <div id="soloBar" hidden class="float"><span></span><button id="soloOff" data-i="X">退出单独查看</button></div>
-<div id="loading" role="status"><img src="qube.svg" alt=""><span>正在载入模型 · 6.4 MB</span><a hidden href="./">重新载入</a></div>
+<div id="loading" role="status"><img src="qube.svg" alt=""><span>正在载入装机模型</span><a hidden href="./">重新载入</a></div>
 </section>
 <aside>
 <div class="tabs"><button id="parts" data-i="Layers">配件拆装</button><button id="air" class="active" data-i="Wind">风道实验</button></div>
@@ -59,5 +59,5 @@
 <dialog id="dlg"><div class="modalHead"><h2></h2><button data-i="X" title="关闭"></button></div><div id="dialogbody"></div></dialog>
 <input type="file" id="upload" hidden accept="application/json,.json">
 
-<script type="module" src="lab.js"></script>
+<script type="module" src="lab.js?v=installed-5060ti"></script>
 </body></html>
