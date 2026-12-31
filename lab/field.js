@@ -66,7 +66,7 @@ export function heatField(){
 export function annotate(svg,s,cam,width,height,show,focus){
   const narrow=width<690||height<480
   if(!s||!show||width<370||height<300){svg.textContent='';return}
-  const names={cpuInlet:'双塔进气',cpuOutlet:'双塔出气',gpuInlet:'显卡进气',gpuOutlet:'显卡排热',rear:'机箱后部',front:'前面板内侧',bottom:'底部空气',top:'顶部空气',ram:'内存周围',vrm:'供电周围',psu:'电源附近',ssd:'硬盘周围'}
+  const names={cpuInlet:'双塔进气',cpuOutlet:'双塔出气',gpuInlet:'显卡进气',gpuOutlet:'显卡排热',rear:'机箱后部',front:'前面板内侧',bottom:'底部空气',top:'顶部空气',ram:'内存周围',vrm:'供电周围',psu:'电源顶部排气',psuInlet:'电源前部进气',ssd:'硬盘周围'}
   const ids=focus?[focus]:narrow?['cpuInlet','cpuOutlet','bottom']:['top','cpuOutlet',s.gpuInlet==null?'bottom':'gpuInlet','cpuInlet','psu',s.gpuInlet==null?'ssd':'gpuOutlet']
   const zones=ids.map(id=>s.zones.find(z=>z.id===id)).filter(z=>Number.isFinite(z?.temp))
   const box=narrow?88:108,bh=narrow?39:52

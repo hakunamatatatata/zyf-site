@@ -1,6 +1,6 @@
-import {defaults,inputs,result,gradeHelp,metrics,zones,loadPanel,showLegend,layerBar,depthBar,distance,configure,reference} from './results.js'
-import {createView,kind} from './view.js'
-import parts from './parts.js'
+import {defaults,inputs,result,gradeHelp,metrics,zones,loadPanel,showLegend,layerBar,depthBar,distance,configure,reference} from './results.js?v=installed-5060ti'
+import {createView,kind} from './view.js?v=installed-5060ti'
+import parts from './parts.js?v=installed-5060ti'
 import icons from './icons.js'
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s))
 // Only action, preset and part keys. Never include plan contents, names or input values.
@@ -13,16 +13,16 @@ function icon(name){
 $$('[data-i]').forEach(o=>{if(!o.textContent.trim())o.classList.add('iconOnly');o.insertAdjacentHTML('afterbegin',icon(o.dataset.i))})
 let timer
 function tip(str){const t=$('#toast');t.textContent=str;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2400)}
-const keys=Object.keys(parts),fans=keys.filter(k=>parts[k][4]),caseFans=fans.slice(0,7)
+const keys=Object.keys(parts),fans=keys.filter(k=>parts[k][4]),caseFans=fans.filter(k=>!['frontFan','centerFan'].includes(k))
 const categories=[
  ['机箱风扇','Fan',caseFans],
  ['CPU 散热','Heater',['tower','frontFan','centerFan']],
  ['主板与核心硬件','CircuitBoard',['board','cpu','ramA','ramB','ssd','shield1','shield2','gpu']],
- ['电源与线材','Cable',['psu','bracket','atx','eps','mains']],
+ ['电源与线材','Cable',['psu','bracket','atx','eps','gpuCable','mains']],
  ['外壳与防尘网','Box',['glass','front','frontFilter','top','topFilter','base','baseFilter','side','handle','feet','io','frame']],
  ['PCIe 挡板','AlignJustify',keys.filter(k=>k.startsWith('slot'))]
 ]
-const init=()=>({thermal:{...defaults},on:Object.fromEntries(keys.map(k=>[k,!['glass','gpu','aux'].includes(k)])),flip:Object.fromEntries(fans.map(k=>[k,false])),rpm:Object.fromEntries(fans.map(k=>[k,parts[k][4][6]]))})
+const init=()=>({version:2,thermal:{...defaults},on:Object.fromEntries(keys.map(k=>[k,!['glass','aux','slot1','slot2'].includes(k)])),slots:[true,true],flip:Object.fromEntries(fans.map(k=>[k,false])),rpm:Object.fromEntries(fans.map(k=>[k,parts[k][4][6]]))})
 let state=init(),hist=[],future=[],expanded=new Set([0,1]),page='parts',offOnly=false,viewer,saveSpeed={},savedBeforeGPU=null
 const ui={layer:"fluid",axis:1,slice:43,labels:true,tab:"fans",focusZone:null,solution:null,flow:false,dims:false,solo:null,sel:null,spread:0,spin:false}
 const dirText=k=>({in:'进风',out:'排风',through:state.flip[k]?'向前':'向后'})[kind(k,state)]
@@ -70,10 +70,11 @@ function air(){
   const alerts=s.warnings.map(t=>'<p class="heatWarning">'+t+'</p>').join('')
   const live=ui.tab==='load'?loadPanel(state):ui.tab==='zones'?zones(s,ui):
     `<div class="stat"><span><b style="color:var(--teal)">${num('in')}</b>进风</span><span><b style="color:#d96326">${num('out')}</b>排风</span><button data-toggle="glass">${state.on.glass?'拆下侧玻':'装上侧玻'}</button></div>
-    <div class="bar presets"><button class="line" data-preset="photo">照片风向</button><button class="line" data-preset="up">下进上出</button><button class="line" data-preset="mix">前进后出</button><button class="line" data-preset="back">后方进风</button></div>
+    <div class="hardwareNote"><b>已按本次装机更新</b><span>RTX 5060 Ti WINDFORCE MAX OC 8G</span><span>顶部 3 扇 · 底部 3 扇 · 电源前进上出</span></div>
+    <div class="bar presets"><button class="line" data-preset="photo">实机布局</button><button class="line" data-preset="up">下进上出</button><button class="line" data-preset="mix">前进后出</button><button class="line" data-preset="back">后方进风</button></div>
     <div class="tipline">点击风向翻转安装，拖动滑块改变假定转速。</div>
-    ${caseFans.map(fanRow).join('')}<h3>双塔散热器</h3>${fans.slice(7).map(fanRow).join('')}
-    <p class="explain">顶扇按照片反叶进风推定。电源与显卡的内置风扇由模型近似处理。转速设置不会控制真实硬件。</p>`
+    ${caseFans.map(fanRow).join('')}<h3>双塔散热器</h3>${['frontFan','centerFan'].map(fanRow).join('')}
+    <p class="explain">顶部与底部按反叶外观暂设进风，后扇暂设排风，可逐把翻转确认。电源按你确认的前进上出，显卡由下方吸气并向散热片边缘排热。RPM 均为假定值。</p>`
   $('#airPanel').innerHTML=`<button id="compare">${icon('Split')}<b>视频风道对比</b><span>前进风 / 后进风</span>${icon('ChevronRight')}</button>${alerts}${live}`
 }
 function thermalUI(){
@@ -127,13 +128,15 @@ function togglePart(k){
     let detail=''
     if(k==='gpu'){
       if(on[k]){
+        on.gpuCable=true
         state.slots=[on.slot1,on.slot2]
         on.slot1=on.slot2=false;detail='，已让出前两块挡板的位置'
       }else{
+        on.gpuCable=false
         ;[on.slot1,on.slot2]=state.slots??[true,true];delete state.slots
       }
     }else if(on[k]&&['slot1','slot2'].includes(k)&&on.gpu){
-      on.gpu=false;delete state.slots;detail='，已移除冲突的显卡'
+      on.gpu=on.gpuCable=false;delete state.slots;detail='，已移除冲突的显卡'
     }
     tip((on[k]?'已装上 ':'已拆下 ')+parts[k][0]+detail)
   })
@@ -225,15 +228,15 @@ $('aside').addEventListener('click',e=>{
     return
   }
   if(b.id==='scoreHelp'){
-    const ranked=[['photo','照片风向'],['up','下进上出'],['mix','前进后出'],['front','视频 A · 前进'],['back','视频 B · 后进']].map(([id,name])=>{
+    const ranked=[['photo','实机布局'],['up','下进上出'],['mix','前进后出'],['front','视频 A · 前进'],['back','视频 B · 后进']].map(([id,name])=>{
       const s=result(configure(structuredClone(state),id))
       return {id,name,s}
     }).sort((a,b)=>b.s.grade.value-a.s.grade.value)
     const number=v=>v==null?'—':v.toFixed(1)+' °C'
     modal('风道散热指数 · 当前 '+(ui.solution.grade.value??'—')+' 分',
-      '<h3>同一硬件与负载下的预设对比</h3><p>点击方案名可应用对应风扇设置。小分差可能落在模型误差内。</p><table class="heatTable ranks"><thead><tr><th>方案</th><th>双塔进气</th><th>显卡进气</th><th>指数</th></tr></thead><tbody>'+
-      ranked.map(({name,s,id})=>'<tr><td><button data-rank="'+id+'">'+name+'</button></td><td>'+number(s.cpuInlet)+'</td><td>'+number(s.gpuInlet)+'</td><td>'+(s.grade.value??'—')+'</td></tr>').join('')+
-      '</tbody></table><h3>当前方案分项</h3>'+gradeHelp(ui.solution))
+      '<h3>同一硬件与负载下的预设对比</h3><p>显卡和电源都已纳入当前装机。点击方案名可应用对应设置，小分差可能落在模型误差内。</p><div class="rankScroll"><table class="heatTable ranks"><thead><tr><th>方案</th><th>CPU 封装</th><th>显卡核心</th><th>电源进气</th><th>指数</th></tr></thead><tbody>'+
+      [{name:'当前设置',s:ui.solution},...ranked].map(({name,s,id})=>'<tr><td>'+(id?'<button data-rank="'+id+'">'+name+'</button>':name)+'</td><td>'+number(s.cpuTemp)+'</td><td>'+number(s.gpuTemp)+'</td><td>'+number(s.psuInlet)+'</td><td>'+(s.grade.value??'—')+'</td></tr>').join('')+
+      '</tbody></table></div><h3>当前方案分项</h3>'+gradeHelp(ui.solution))
     db.querySelectorAll('[data-rank]').forEach(el=>el.onclick=()=>{dlg.close();preset(el.dataset.rank)})
     track('score')
     return
@@ -381,6 +384,8 @@ $('#save').onclick=()=>{
 function loadPlan(data){
   const next=init()
   for(const k of keys){
+    if(k==='top3'&&data?.on?.top3===undefined){next.on.top3=false;continue}
+    if(k==='gpuCable'&&data?.on?.gpuCable===undefined){next.on.gpuCable=!!data?.on?.gpu;continue}
     if(typeof data?.on?.[k]!=='boolean')throw Error()
     next.on[k]=data.on[k]
     if(!parts[k][4])continue
@@ -410,8 +415,9 @@ $('#upload').onchange=async e=>{
   try{if(f.size>65536)throw Error();loadPlan(JSON.parse(await f.text()));track('import')}
   catch{dlg.close();tip('无法载入，请使用本页导出的 JSON 配置')}
 }
-$('#help').onclick=()=>modal('使用说明与建模依据',`<h3>如何拆装</h3><p>点选模型或清单中的配件，使用「拆下」或「装上」。双击实物可单独查看，也可以搜索被遮挡的 CPU、内存和固态硬盘。透明玻璃允许穿透点选，请从清单拆装。独显试装会让出两个挡板位。其余部件可自由组合，未强制机械装配次序。</p>
-<h3>怎样对比风道</h3><p>「风道实验」中可点击进排风标签翻转风扇。默认按反叶和实机照片朝向推测顶部、底部进风，后扇排风。风道预设只改风扇。测试封箱时请装上玻璃。先保存原方案，修改后再保存一套，从「我的方案」切换。</p>
+$('#help').onclick=()=>modal('使用说明与建模依据',`<h3>如何拆装</h3><p>点选模型或清单中的配件，使用「拆下」或「装上」。双击实物可单独查看，也可以搜索被遮挡的 CPU、内存和固态硬盘。透明玻璃允许穿透点选，请从清单拆装。显卡会占用两个挡板位。其余部件可自由组合，未强制机械装配次序。</p>
+<h3>本次装机</h3><p>已安装技嘉 RTX 5060 Ti WINDFORCE MAX OC 8G，外形按厂商 208 × 120 × 40 mm，双风扇、单 8 针供电，顶部 3 把、底部 3 把风扇。电源前进风、顶部排风。GPU 散热器及线材细节按照片近似。<a href="https://www.gigabyte.com/Graphics-Card/GV-N506TWF2MAX-OC-8GD/sp" target="_blank" rel="noopener">技嘉官方规格</a></p>
+<h3>怎样对比风道</h3><p>点击进排风标签翻转风扇。照片不能完全确认气流方向，顶部、底部暂按反叶进风、后扇暂按排风。顶部前扇进风可能与电源出风相向，使用「下进上出」与「实机布局」对比。测试封箱时请装上玻璃。保存、切换方案或撤销可以恢复每次调整。</p>
 <h3>尺寸与误差</h3><p>采用毫米实尺。机身长宽高 425 × 225 × 425 mm，含提手、脚座和突出件 438.5 × 225 × 492.1 mm。以厂商标称外形、公开三维文件和装机照为依据。未实测的孔位、线束、风扇细节和零件间距为近似值。单件尺寸显示建模包围盒，可能含附件。</p>
 <h3>如何读图</h3><p>流体模式下，流动的亮线代表空气，颜色代表温度。热切片会增强温度颜色并显示平面内的速度方向，悬停查看该位置的空气估温。用下方滑块沿 X、Y、Z 方向切开机箱。区域标签给出单点或附近网格平均值。点击「风道散热指数」查看公式与明细。</p>
 <h3>模拟范围</h3><p>12.5 mm 网格近似求解流动与稳态热输运。动画使用放慢的示踪粒子，不模拟开机升温时间。风扇特性、混合强度和芯片热阻为假设值。未标定真实散热器、滤网阻力、风扇曲线或降频行为。没有读取传感器，也不会控制真实主机。</p>

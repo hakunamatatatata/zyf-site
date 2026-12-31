@@ -1,5 +1,5 @@
 import {tempColor,gradient} from './palette.js'
-import parts from './parts.js'
+import parts from './parts.js?v=installed-5060ti'
 // Matched through-tower slices, x towards the case front and z upwards.
 function render(canvas,s,st){
   const width=425

@@ -136,8 +136,8 @@ begin
           'measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice')
         when event_name = 'lab_preset' then event_target in ('photo','up','mix','front','back')
         when event_name in ('lab_install','lab_remove') then event_target in (
-          'bottom1','bottom2','bottom3','top1','top2','rear','aux','tower','frontFan','centerFan',
-          'board','cpu','ramA','ramB','ssd','shield1','shield2','gpu','psu','bracket','atx','eps','mains',
+          'bottom1','bottom2','bottom3','top1','top2','top3','rear','aux','tower','frontFan','centerFan',
+          'board','cpu','ramA','ramB','ssd','shield1','shield2','gpu','gpuCable','psu','bracket','atx','eps','mains',
           'glass','front','frontFilter','top','topFilter','base','baseFilter','side','handle','feet','io',
           'frame','slot1','slot2','slot3','slot4','slot5','slot6','slot7')
         else false end

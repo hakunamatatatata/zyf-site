@@ -22,10 +22,13 @@ export function solve(state, parts) {
   const ambient=value(settings.ambient,22,-10,55), warnings=[]
   const fins=on('tower'), atx=on('board'), power=on('psu'), card=on('gpu')
   const cpuW=on('cpu')&&fins ? value(settings.cpu,125,0,400) : 0
-  const gpuW=card ? value(settings.gpu,160,0,600) : 0
+  const gpuW=card&&on('gpuCable') ? value(settings.gpu,180,0,600) : 0
   const boardW=atx ? value(settings.board,25,0,120) : 0
   const psuW=power ? (cpuW+gpuW+boardW)*(1/.92-1) : 0
   const totalWatts=cpuW+gpuW+boardW+psuW
+  if(power&&on('top3')&&!state.flip?.top3&&(state.rpm?.top3??850)>0)
+    warnings.push('顶部前扇向下送风，与电源顶部向上排气相向。可对比「下进上出」，观察电源热气是否回流。')
+  if(card&&!on('gpuCable'))warnings.push('显卡供电线已拆下，显卡热负载已暂停。')
   if (on('cpu')&&!fins) warnings.push('双塔已拆下，CPU 热负荷与温度估算已停用。')
   const motors = []
   for (const [id,data] of Object.entries(parts)) {
@@ -54,7 +57,7 @@ export function solve(state, parts) {
     const q=i+row*j+slab*k, x=(i-.5)*step, y=(j-.5)*step, z=(k-.5)*step
     // Envelopes include the backplane cutouts, I/O cover and DIMM sticks.
     if ((power && x>318 && x<409 && y>34 && y<188 && z>211 && z<366) ||
-        (card && x<231 && y>55 && y<181 && z>144 && z<185) ||
+        (card && x>8 && x<216 && y>61 && y<181 && z>144 && z<184) ||
         (atx && x<255 && y>178 && y<195 && z>51 && z<358) ||
         (atx && x<55 && y>142 && y<184 && z>205 && z<340) ||
         (frame && x<310 && y>190 && y<200 && z>35 && z<378 && !(x>247 && z>196 && z<338)) ||
@@ -136,7 +139,7 @@ export function solve(state, parts) {
   // the two fan annuli below the solid card, return the same mass, its inlet
   // enthalpy and GPU heat along the shroud edges. No imaginary CPU intake duct.
   const gpuSink=[],gpuJet=[],psuSink=[],psuJet=[]
-  const gpuFlow=gpuW ? .016*Math.sqrt(gpuW/160) : 0 // assumed auto fan curve, m³/s
+  const gpuFlow=gpuW ? .016*Math.sqrt(gpuW/180) : 0 // assumed auto fan curve, m³/s
   const psuFlow=psuW ? .0038*Math.sqrt(psuW/15) : 0
   const supply=grid()
   const [u,w,h]=v, [gx,gy,gz]=open
@@ -144,11 +147,11 @@ export function solve(state, parts) {
   for(let n=0;n<count;n++) {
     const q=air[n], x=(q%row-.5)*step,y=(((q/row)|0)%(Y+2)-.5)*step,z=(((q/slab)|0)-.5)*step
     if(card){
-      const r2=Math.min((x-66)**2,(x-173)**2)+(y-111)**2
-      if(z>130&&z<144&&r2>13**2&&r2<46**2)gpuSink.push(q)
-      if((z>148&&z<188&&x>20&&x<226&&y>40&&y<55) ||
-          (z>186&&z<199&&x>20&&x<231&&y>145&&y<177) ||
-          (z>148&&z<188&&x>231&&x<245&&y>56&&y<172))gpuJet.push(q)
+      const r2=Math.min((x-60)**2,(x-161)**2)+(y-121)**2
+      if(z>130&&z<144&&r2>13**2&&r2<44**2)gpuSink.push(q)
+      if((z>148&&z<188&&x>20&&x<210&&y>47&&y<61) ||
+          (z>186&&z<199&&x>20&&x<216&&y>145&&y<177) ||
+          (z>148&&z<188&&x>216&&x<231&&y>62&&y<172))gpuJet.push(q)
     }
     if(power) {
       if(x>408&&y>42&&y<182&&z>222&&z<354)psuSink.push(q)
@@ -255,7 +258,13 @@ export function solve(state, parts) {
       if (points.length>4) lines.push({id:m.id,points})
     }
   }
-  return heat({air,count,solid,v,open,supply,ambient,gpuJet,gpuSink,gpuFlow,psuSink,psuJet,
+  // PSU has a front intake and a separate upper outlet. Neither polyline
+  // crosses its solid body. The pressure and heat solve use the matched duct above.
+  if(power&&psuFlow)for(const y of [69,111,153]){
+    lines.push({id:'psuInlet',points:[[454,y,289],[437,y,289],[420,y,289],[410,y,289]]})
+    lines.push({id:'psu',points:[[355,y,379],[355,y,392],[355,y,409],[355,y,429],[355,y,454]]})
+  }
+  return heat({air,count,solid,v,open,supply,ambient,gpuJet,gpuSink,gpuFlow,psuFlow,psuSink,psuJet,
     cpuW,gpuW,boardW,psuW,fins,card,atx,on,totalWatts,warnings,velocity,lines,motors})
 }
 // Implicit upwind transport of ΔT = T - T_room in the same free cells as
@@ -264,7 +273,7 @@ export function solve(state, parts) {
 // The mixing floor approximates unresolved recirculation. Buoyancy uses
 // source power as a proxy. Fan curves, throttling and radiation omitted.
 function heat(input) {
-  const {air,count,solid,v,open,supply,ambient,gpuJet,gpuSink,gpuFlow,psuSink,psuJet,
+  const {air,count,solid,v,open,supply,ambient,gpuJet,gpuSink,gpuFlow,psuFlow,psuSink,psuJet,
     cpuW,gpuW,boardW,psuW,fins,card,atx,on,totalWatts,warnings,velocity,lines,motors}=input
   const [u,w,h]=v
   const speed=grid(),source=grid(),conduct=grid()
@@ -411,6 +420,8 @@ function heat(input) {
   const cpuOutlet=cpuInlet==null?null:ambient+average(downstream,true)
   const gpuInlet=card?ambient+average(gpuSink):null
   const gpuOutlet=card?ambient+average(gpuJet):null
+  const psuInlet=on('psu')?ambient+average(psuSink):null
+  const psuOutlet=on('psu')?ambient+average(psuJet):null
   // Lumped junction-to-intake resistances in K/W. Heuristic design points,
   // not vendor values. No hard-coded correction for a particular fan preset.
   const cpuR=.143+.145*Math.pow(12/Math.max(1,cpuLps),.56)
@@ -432,7 +443,10 @@ function heat(input) {
   if(ramCells.length)zone('ram','内存区',[191,133,258],ambient+average(ramCells))
   if(vrmCells.length)zone('vrm','供电区',[110,139,343],ambient+average(vrmCells))
   if(ssdCells.length)zone('ssd','M.2 区',[100,157,204],ambient+average(ssdCells))
-  if(psuCells.length)zone('psu','电源上方',[338,107,382],ambient+average(psuCells))
+  if(psuCells.length){
+    zone('psuInlet','电源前部进气',[418,111,289],psuInlet)
+    zone('psu','电源顶部出气',[355,111,382],psuOutlet)
+  }
   if(card){
     zone('gpuInlet','显卡进风',[116,103,136],gpuInlet)
     zone('gpuOutlet','显卡出风',[116,47,163],gpuOutlet)
@@ -443,7 +457,7 @@ function heat(input) {
   const extrapolated=cpuTemp>110||gpuTemp>110||airMax>95
   if(extrapolated)warnings.push('估算超出常规范围，模型未考虑硬件降频或停机。')
   if(heatError>.055||flowError>.05)warnings.push('当前配置收支误差偏大，请仅作趋势参考。')
-  return {lines,ambient,airMean,airP95,airMax,hotspot,cpuTemp,gpuTemp,cpuInlet,cpuOutlet,gpuInlet,gpuOutlet,zones,sample,velocity,
+  return {lines,ambient,airMean,airP95,airMax,hotspot,cpuTemp,gpuTemp,cpuInlet,cpuOutlet,gpuInlet,gpuOutlet,psuInlet,psuOutlet,zones,sample,velocity,
     totalWatts,throughLps:through*1000,intakeLps:intake*1000,cpuLps,warnings,
-    diagnostics:{flowError,heatError,lostWatts,residual,sweeps,coherence,cpuR,gpuR,cpuW,gpuW,psuW,boardW,gasCells:count,extrapolated}}
+    diagnostics:{flowError,heatError,lostWatts,residual,sweeps,coherence,cpuR,gpuR,cpuW,gpuW,psuW,boardW,gpuFlow,psuFlow,gasCells:count,extrapolated}}
 }
