@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { summarize } from '../tongji/metrics.mjs';
+import parts from '../lab/parts.js';
 
 const start = Date.parse('2026-12-21T00:00:00+08:00');
 const hour = 3_600_000;
@@ -138,7 +139,7 @@ test('跨页不重复算访客，子页直达不推高首页漏斗，读到末�
   assert.equal(result.pages.find(row=>row.key==='book').avgSeconds,23);
   assert.deepEqual(result.reading,{readers:1,avgPages:2,reachedLast:1});
   assert.equal(result.bookPages.length,55);
-  assert.equal(result.labInstalls.length,42);
+  assert.equal(result.labInstalls.length,Object.keys(parts).length);
   assert.deepEqual(result.bookPages[0],{key:'p01',count:2,visitors:1});
   assert.deepEqual(result.entries.map(r=>r.count),[1,1,1]);
   assert.deepEqual(result.pages.find(row=>row.key==='ideas'),{key:'ideas',pv:1,uv:1,avgSeconds:0,actions:3});
