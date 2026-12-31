@@ -114,7 +114,7 @@ export function createParticles(solution,state,parts){
   const col=new T.Color()
   for(const [i,{points,id}] of trajectories(solution,state).entries()){
     const n=points.length, basic=id!=null
-    const reference=basic?(state.rpm[id]??parts[id][4][6])/1000:0
+    const reference=basic?(state.rpm[id]??parts[id]?.[4]?.[6]??900)/1000:0
     let previousTemp=solution.ambient, lastSpeed=0, length=0, duration=0
     const path=points.map((p,j)=>{
       const air=inside(p)?solution.sample(p):null
