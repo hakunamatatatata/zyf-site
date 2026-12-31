@@ -184,7 +184,7 @@
 
   // Only accept known event/target pairs. Never send DOM text, input values or file names.
   const partKeys = new Set(('bottom1 bottom2 bottom3 top1 top2 top3 rear aux tower frontFan centerFan board cpu ramA ramB ssd ' +
-    'shield1 shield2 gpu gpuCable psu bracket atx eps mains glass front frontFilter top topFilter base baseFilter side ' +
+    'shield1 shield2 gpu gpuCable psu bracket baffle atx eps mains glass front frontFilter top topFilter base baseFilter side ' +
     'handle feet io frame slot1 slot2 slot3 slot4 slot5 slot6 slot7').split(' '));
   const targets = {
     book_page: new Set(Array.from({ length:55 }, (_,i) => 'p'+String(i+1).padStart(2,'0'))),
