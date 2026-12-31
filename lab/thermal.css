@@ -110,3 +110,7 @@
 
 .hardwareNote{display:grid;gap:5px;padding:13px 14px;margin:12px 0;background:#eef5f4;border:1px solid #d8e7e4;border-radius:10px;font-size:11px;line-height:1.6;color:#48635f}.hardwareNote b{font-size:12px;color:#146a5e}.hardwareNote span{display:block}
 .rankScroll{overflow-x:auto}.rankScroll table{min-width:520px}
+
+.baffleControl{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:12px;border:1px solid #d9e0e6;border-radius:10px;background:#f7f9fb}.baffleControl>div{flex:1;min-width:0}.baffleControl b{font-size:13px;color:#3b5365}.baffleControl small{display:block;color:#718091;font-size:11px;line-height:1.6;margin-top:4px}.baffleControl button{white-space:nowrap}
+
+.baffleWidth{display:grid;grid-template-columns:1fr auto;gap:9px 12px;align-items:center;margin:-4px 0 13px;padding:0 12px 12px;border-bottom:1px solid #e2e7ed;font-size:12px;color:#506575}.baffleWidth input{grid-column:1;grid-row:2;width:100%;min-width:0;accent-color:#df8c32}.baffleWidth output{grid-column:2;grid-row:2;min-width:52px;font-variant-numeric:tabular-nums;text-align:right}
