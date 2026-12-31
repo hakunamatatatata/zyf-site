@@ -1,9 +1,9 @@
-import {solve} from './flow.js'
-import parts from './parts.js'
+import {solve} from './flow.js?v=installed-5060ti'
+import parts from './parts.js?v=installed-5060ti'
 import {gradient,tempColor} from './palette.js'
-import {drawComparison} from './comparison.js'
+import {drawComparison} from './comparison.js?v=installed-5060ti'
 const cache=new Map()
-export const defaults={ambient:22,cpu:125,gpu:160,board:25}
+export const defaults={ambient:22,cpu:125,gpu:180,board:25}
 export const inputs=[
   ['ambient','室温',10,40,1,'°C'],
   ['cpu','CPU 功耗',0,250,5,'W'],
@@ -60,7 +60,7 @@ export function metrics(s,state,icon,tab){
     <div>${reason||`室温 ${s.ambient} °C　·　约 ${Math.round(s.totalWatts)} W 热负载`}</div>
     <small>稳态估算 · 未接入传感器</small></div>
   </div>
-  <div class="thermals">${[['双塔进气',s.cpuInlet],['CPU 封装',s.cpuTemp],['显卡进气',s.gpuInlet],['空气 P95',s.airP95]].map(([k,v])=>`<div><span>${k}</span><b>${fix(v)}${v==null?'':'<small>°C</small>'}</b></div>`).join('')}</div>
+  <div class="thermals">${[['双塔进气',s.cpuInlet],['CPU 封装',s.cpuTemp],['显卡进气',s.gpuInlet],['显卡核心',s.gpuTemp],['电源前进气',s.psuInlet],['电源上出气',s.psuOutlet]].map(([k,v])=>`<div><span>${k}</span><b>${fix(v)}${v==null?'':'<small>°C</small>'}</b></div>`).join('')}</div>
   <div class="switcher">${[['fans','风扇设置'],['load','热负载'],['zones','各区温度']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'active':''}">${t}</button>`).join('')}</div>`
 }
 export function zones(s,ui){
@@ -73,12 +73,12 @@ export function zones(s,ui){
 }
 export function loadPanel(state){
   return `<div class="bar"><button data-loadcase="idle" class="line">轻载</button><button class="line" data-loadcase="typical">常用</button><button class="line" data-loadcase="high">重载</button></div>
-  <div class="valuePair">RTX 5060 Ti · 试装件<button class="line" data-toggle="gpu">${state.on.gpu?'拆下':'装上'}</button></div>
+  <div class="valuePair">技嘉 RTX 5060 Ti · 8G<button class="line" data-toggle="gpu">${state.on.gpu?'拆下':'装上'}</button></div>
   ${inputs.map(([k,name,min,max,step,unit])=>{
     const off=k==='gpu'&&!state.on.gpu||k==='cpu'&&(!state.on.cpu||!state.on.tower)||k==='board'&&!state.on.board
     return `<label class="loadRow"><span>${name}</span><input aria-label="${name}" type="range" data-heat="${k}" min="${min}" max="${max}" step="${step}" value="${state.thermal[k]}" ${off?'disabled':''}><output>${off?'停用':state.thermal[k]+' '+unit}</output></label>`
   }).join('')}
-  <p class="explain">这些是假定的持续功耗。照片中没有独显，只有装上试装件才会计算显卡发热。电源损耗另计。移除双塔后暂停 CPU 热估算。</p>`
+  <p class="explain">新照片中的独显已默认安装。显卡默认按 180 W 持续负载估算，可按实测板卡功耗调整。电源按 92% 效率估算损耗，前进上出独立换热。温度均未经实机标定。</p>`
 }
 export function showLegend(s,ui){
   if(ui.layer==='arrows')return '<div class="arrowKey"><span><em style="background:#00bcd6"></em>进风</span><span><em style="background:#ff6928"></em>排风</span><span><em style="background:#9a82ff"></em>双塔</span></div>'
@@ -97,16 +97,16 @@ export function configure(state,mode){
     state.on[k]=k!=='aux';state.rpm[k]=p[4][6];state.flip[k]=mode==='up'&&k.startsWith('top')
   }
   if(mode==='mix'){
-    state.on.aux=true;state.flip.top1=true;state.rpm.top2=0
+    state.on.aux=true;state.flip.top1=true;state.flip.top2=true;state.flip.top3=true
     state.rpm.bottom1=550;state.rpm.bottom2=550;state.rpm.bottom3=550
   }
   if(mode==='back'){
     state.on.bottom1=false
-    for(const k of ['rear','frontFan','centerFan','top2'])state.flip[k]=true
+    for(const k of ['rear','frontFan','centerFan','top2','top3'])state.flip[k]=true
   }
   if(mode==='front'){
     state.on.aux=true
-    for(const k of ['top1','top2','bottom1','bottom2','bottom3'])state.on[k]=false
+    for(const k of ['top1','top2','top3','bottom1','bottom2','bottom3'])state.on[k]=false
   }
   return state
 }
@@ -117,7 +117,7 @@ export function reference(state,modal){
   modal('视频风道对比 · QUBE 540',`<div class="setup">室温 ${a.ambient} °C　·　CPU ${a.diagnostics.cpuW} W　·　${state.on.gpu?'显卡 '+a.diagnostics.gpuW+' W':'无独显'}　·　${state.on.glass?'侧玻已装':'侧玻敞开'}　·　Y = 100 mm</div>
   <div id="heatPair"></div>
   <div class="bar"><button class="line" data-apply="front">应用 A · 前进后出</button><button class="alt" data-apply="back">应用 B · 后方进风</button></div>
-  ${!state.on.gpu?'<p class="heatWarning">未安装独显。要观察显卡热回流，请先在「热负载」中装上试装件。</p>':''}
+  ${!state.on.gpu?'<p class="heatWarning">独显已拆下，本次对比不包含显卡发热。</p>':''}
   <div class="pairTables"><section><h3>本机估算 · 同负载</h3>
   <table class="heatTable"><thead><tr><th>本机估算</th><th>A 前进</th><th>B 后进</th><th>B − A</th></tr></thead><tbody>
   ${[['双塔进气','cpuInlet'],['显卡进气','gpuInlet'],['CPU 封装','cpuTemp'],['空气 P95','airP95']].map(([n,k])=>`<tr><td>${n}</td><td>${degree(a[k])}</td><td>${degree(b[k])}</td><td>${diff(a[k],b[k])}${a[k]!=null&&b[k]!=null?' °C':''}</td></tr>`).join('')}
@@ -125,6 +125,6 @@ export function reference(state,modal){
   </section><section><h3>视频模拟 · 第 14 秒</h3>
   <table class="heatTable"><thead><tr><th>视频读数</th><th>A 前进</th><th>B 后进</th><th>B − A</th></tr></thead><tbody><tr><td>双塔进气</td><td>35 °C</td><td>22 °C</td><td>−13 °C</td></tr><tr><td>显卡进气</td><td>30 °C</td><td>26 °C</td><td>−4 °C</td></tr></tbody></table>
   <p>视频室温为 22 °C，13 °C 是双塔进气温差。视频没给出完整热负载和风扇曲线，本机模型独立求解。<a target="_blank" rel="noopener" href="https://www.xiaohongshu.com/discovery/item/6ac4a337000000001c01f3fc">查看 HKEPC 原帖</a></p></section></div>
-  <p>A 受前置电源限制，用前下方 1 扇代替视频的 3 扇，后扇排风。B 将后扇与双塔一同翻转，顶部后扇进风、中扇排风，底部中、前两扇进风。扇数也影响结果。应用会替换风扇设置，可撤销。</p>`)
+  <p>A 受前置电源限制，用前下方 1 扇代替视频的 3 扇，后扇排风。B 将后扇与双塔一同翻转，顶部后扇进风、中扇与前扇排风，底部中、前两扇进风。电源始终前进上出。扇数也影响结果。应用会替换风扇设置，可撤销。</p>`)
   drawComparison(document.getElementById('heatPair'),configs,[a,b])
 }
