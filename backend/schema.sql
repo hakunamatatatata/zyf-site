@@ -133,7 +133,7 @@ begin
         when event_name = 'nav_click' then event_target = 'top'
         when event_name = 'lab_action' then event_target in (
           'ready','parts','air','fluid','heat','arrows','fans','load','zones','score','compare','explode',
-          'measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice')
+          'measure','save','restore','export','import','snapshot','reset','fan_flip','fan_speed','power','slice','baffle_width')
         when event_name = 'lab_preset' then event_target in ('photo','up','mix','front','back')
         when event_name in ('lab_install','lab_remove') then event_target in (
           'bottom1','bottom2','bottom3','top1','top2','top3','rear','aux','tower','frontFan','centerFan',
