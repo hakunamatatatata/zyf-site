@@ -6,7 +6,7 @@ import parts from '../lab/parts.js';
 const keys=Object.keys(parts),fans=keys.filter(k=>parts[k][4]);
 const make=()=>({thermal:{...defaults},on:Object.fromEntries(keys.map(k=>[k,!['glass','aux','slot1','slot2'].includes(k)])),flip:Object.fromEntries(fans.map(k=>[k,false])),rpm:Object.fromEntries(fans.map(k=>[k,parts[k][4][6]]))});
 test('installed GPU, three top fans, PSU path and conservation across open and closed cases',()=>{
- assert.equal(keys.length,44);
+ assert.equal(keys.length,45);
  assert.equal(fans.filter(k=>k.startsWith('top')).length,3);
  for(const closed of [false,true])for(const mode of ['photo','up','mix','back']){
   const state=configure(make(),mode);state.on.glass=closed;

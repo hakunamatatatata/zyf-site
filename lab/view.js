@@ -1,10 +1,12 @@
 import * as T from './three.js'
 import {OrbitControls, GLTFLoader, RoomEnvironment} from './three.js'
-import {createParticles} from './particles.js?v=installed-5060ti'
-import {heatField,annotate} from './field.js?v=installed-5060ti'
+import {createParticles} from './particles.js?v=baffle-v1'
+import {heatField,annotate} from './field.js?v=baffle-v1'
 import {contact} from './surface.js'
-import parts from './parts.js?v=installed-5060ti'
+import parts from './parts.js?v=baffle-v1'
 import installedHardware from './hardware.js?v=installed-5060ti'
+import baffleModel from './baffle-model.js?v=baffle-v1'
+import {baffle,widthOf} from './baffle.js?v=baffle-v1'
 const V=(...a)=>new T.Vector3(...a), xyz=([x,y,z])=>V(x,z,-y), $=s=>document.querySelector(s)
 const dirs={home:[.405,.176,1],left:[0,.00001,1],rear:[-1,0,0],front:[1,0,0],top:[0,1,.00004]}
 const fieldColors={in:0x00bcd6,out:0xff6928,through:0x9a82ff}
@@ -56,6 +58,10 @@ async function loadAssembly(){
   original.traverse(o=>{if(['gpu','rear'].includes(o.userData.part_id))remove.push(o)})
   for(const o of remove)o.removeFromParent()
   while(patch.children.length)original.add(patch.children[0])
+  const baffleBytes=Uint8Array.from(atob(baffleModel),c=>c.charCodeAt(0))
+  const baffleRaw=await new Response(new Blob([baffleBytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const separator=(await loader.parseAsync(baffleRaw,'')).scene
+  while(separator.children.length)original.add(separator.children[0])
   return original
 }
 export async function createView(pick,free){
@@ -194,6 +200,7 @@ export async function createView(pick,free){
     for(const [k,g] of Object.entries(groups)){
       g.visible=solo?k===solo:current.on[k]
       g.position.copy(local[k]).addScaledVector(xyz(parts[k][3]),.001*exploded)
+      if(k==='baffle')g.scale.z=widthOf(current.baffleWidth)/baffle.defaultWidth
       g.rotation.set(0,0,0)
       if(current.flip[k]&&parts[k][4]){
         const pivot=xyz(parts[k][4]).multiplyScalar(.001)
@@ -207,7 +214,7 @@ export async function createView(pick,free){
       o.material.emissive.setHex(k===sel&&!solo?0xf56b20:0)
       o.material.emissiveIntensity=.24
     }
-    const geometryKey=JSON.stringify([current.on,current.flip,solo,exploded])
+    const geometryKey=JSON.stringify([current.on,current.flip,current.baffleWidth,solo,exploded])
     if(update.last!==geometryKey){r.shadowMap.needsUpdate=true;update.last=geometryKey}
     const flowKey=JSON.stringify([current,solo,showFlow,!!exploded,ui.layer])
     if(update.flow!==flowKey){rebuild();update.flow=flowKey}

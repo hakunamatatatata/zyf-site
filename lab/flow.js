@@ -1,6 +1,7 @@
 // Reduced-order airflow / steady heat estimates. Positions in Blender mm,
 // velocities in m/s. All flow, mixing and cooler coefficients are assumptions.
 // Neither calibrated CFD nor motherboard telemetry.
+import {insideBaffle,crossesBaffle,widthOf} from './baffle.js?v=baffle-v1'
 const step = 12.5, X = 34, Y = 18, Z = 34, row = X+2, slab = row*(Y+2)
 const N = slab*(Z+2), stride = [1,row,slab], size = [425,225,425]
 const grid = () => new Float32Array(N)
@@ -18,6 +19,10 @@ const cell=([x,y,z])=>1+Math.min(X-1,x/step|0)+row*(1+Math.min(Y-1,y/step|0))+sl
 export function trace(state, parts) {return solve(state,parts).lines}
 export function solve(state, parts) {
   const on = id => !!state.on[id]
+  const separated=on('baffle'),blocked=[new Uint8Array(N),new Uint8Array(N),new Uint8Array(N)]
+  const baffleWidth=widthOf(state.baffleWidth)
+  const intersects=(a,b)=>separated&&crossesBaffle(a,b,baffleWidth)
+  let baffleFaces=0
   const settings=state.thermal||{}
   const ambient=value(settings.ambient,22,-10,55), warnings=[]
   const fins=on('tower'), atx=on('board'), power=on('psu'), card=on('gpu')
@@ -108,6 +113,12 @@ export function solve(state, parts) {
     for (let a=0;a<3;a++) {
       const u=drag[a][q], w=drag[a][q+stride[a]]
       if (w) open[a][q]=2*u*w/(u+w)
+      if(separated&&w){
+        const start=coordinate(q),end=[...start];end[a]+=step
+        if(crossesBaffle(start,end,baffleWidth)){
+          blocked[a][q]=1;open[a][q]=0;baffleFaces++
+        }
+      }
     }
   }
   // Put most of the applied momentum in an annulus on the fan disk.
@@ -169,6 +180,7 @@ export function solve(state, parts) {
   for(const q of gpuJet)supply[q]=gpuFlow/(area*gpuJet.length)
   for(const q of psuSink)supply[q]=-psuFlow/(area*psuSink.length)
   for(const q of psuJet)supply[q]=psuFlow/(area*psuJet.length)
+  for(let a=0;a<3;a++)for(let q=0;q<N;q++)if(blocked[a][q])v[a][q]=0
   for (let n=0;n<count;n++) {
     const q=air[n]
     const sum=gx[q]+gx[q-1]+gy[q]+gy[q-row]+gz[q]+gz[q-slab]
@@ -197,7 +209,7 @@ export function solve(state, parts) {
       z*((1-y)*((1-x)*f[q+slab]+x*f[q+slab+1])+y*((1-x)*f[q+slab+row]+x*f[q+slab+row+1]))
   }
   function velocity(pos) {
-    if(!inside(pos)||solid[cell(pos)]) return [0,0,0]
+    if(!inside(pos)||solid[cell(pos)]||(separated&&insideBaffle(pos,baffleWidth))) return [0,0,0]
     let [x,y,z]=pos
     x=x/step+.5; y=y/step+.5; z=z/step+.5
     return [sample(u,x-.5,y,z),sample(w,x,y-.5,z),sample(h,x,y,z-.5)]
@@ -235,7 +247,7 @@ export function solve(state, parts) {
         break
       }
       const q=1+(next[0]/step|0)+row*(1+(next[1]/step|0))+slab*(1+(next[2]/step|0))
-      if (solid[q]) break
+      if (solid[q]||intersects(pos,next)) break
       if (out.length>=10 && Math.hypot(...next.map((c,i)=>c-out[out.length-10][i]))<19) break
       pos=next; out.push(pos)
     }
@@ -265,7 +277,7 @@ export function solve(state, parts) {
     lines.push({id:'psu',points:[[355,y,379],[355,y,392],[355,y,409],[355,y,429],[355,y,454]]})
   }
   return heat({air,count,solid,v,open,supply,ambient,gpuJet,gpuSink,gpuFlow,psuFlow,psuSink,psuJet,
-    cpuW,gpuW,boardW,psuW,fins,card,atx,on,totalWatts,warnings,velocity,lines,motors})
+    cpuW,gpuW,boardW,psuW,fins,card,atx,on,totalWatts,warnings,velocity,lines,motors,blocked,baffleFaces,baffleWidth,intersects,separated})
 }
 // Implicit upwind transport of ΔT = T - T_room in the same free cells as
 // airflow. Internal conductances cancel in the total enthalpy balance. A
@@ -274,7 +286,7 @@ export function solve(state, parts) {
 // source power as a proxy. Fan curves, throttling and radiation omitted.
 function heat(input) {
   const {air,count,solid,v,open,supply,ambient,gpuJet,gpuSink,gpuFlow,psuFlow,psuSink,psuJet,
-    cpuW,gpuW,boardW,psuW,fins,card,atx,on,totalWatts,warnings,velocity,lines,motors}=input
+    cpuW,gpuW,boardW,psuW,fins,card,atx,on,totalWatts,warnings,velocity,lines,motors,blocked,baffleFaces,baffleWidth,intersects,separated}=input
   const [u,w,h]=v
   const speed=grid(),source=grid(),conduct=grid()
   const cpuCells=[],mbCells=[],vrmCells=[],ramCells=[],ssdCells=[],psuCells=psuJet
@@ -333,6 +345,7 @@ function heat(input) {
     for(let s=0;s<6;s++){
       const axis=s>>1, ds=stride[axis], pos=s&1
       const face=pos?q:q-ds, adj=pos?q+ds:q-ds
+      if(blocked[axis][face])continue
       const g=open[axis][face], vin=v[axis][face]*(pos?-1:1)
       if(conduct[adj]) {
         const mix=.5*(conduct[adj]+conduct[q])*(.60+.40*Math.sqrt(g))
@@ -394,13 +407,13 @@ function heat(input) {
   // Return a solid-aware trilinear interpolant in °C. Never blend through a
   // solid or silently substitute the nearby room temperature for a boundary.
   function sample(pos) {
-    if(!inside(pos)||solid[cell(pos)])return null
+    if(!inside(pos)||solid[cell(pos)]||(separated&&insideBaffle(pos,baffleWidth)))return null
     const x=pos[0]/step+.5, y=pos[1]/step+.5, z=pos[2]/step+.5
     const i=x|0,j=y|0,k=z|0, q=i+row*j+slab*k
     let sum=0,norm=0
     for(let dk=0;dk<2;dk++)for(let dj=0;dj<2;dj++)for(let di=0;di<2;di++){
       const index=q+di+dj*row+dk*slab
-      if(!conduct[index])continue
+      if(!conduct[index]||intersects(pos,coordinate(index)))continue
       const wt=(1-Math.abs(x-i-di))*(1-Math.abs(y-j-dj))*(1-Math.abs(z-k-dk))
       sum+=T[index]*wt;norm+=wt
     }
@@ -457,7 +470,7 @@ function heat(input) {
   const extrapolated=cpuTemp>110||gpuTemp>110||airMax>95
   if(extrapolated)warnings.push('估算超出常规范围，模型未考虑硬件降频或停机。')
   if(heatError>.055||flowError>.05)warnings.push('当前配置收支误差偏大，请仅作趋势参考。')
-  return {lines,ambient,airMean,airP95,airMax,hotspot,cpuTemp,gpuTemp,cpuInlet,cpuOutlet,gpuInlet,gpuOutlet,psuInlet,psuOutlet,zones,sample,velocity,
+  return {lines,ambient,airMean,airP95,airMax,hotspot,cpuTemp,gpuTemp,cpuInlet,cpuOutlet,gpuInlet,gpuOutlet,psuInlet,psuOutlet,zones,sample,velocity,intersects,
     totalWatts,throughLps:through*1000,intakeLps:intake*1000,cpuLps,warnings,
-    diagnostics:{flowError,heatError,lostWatts,residual,sweeps,coherence,cpuR,gpuR,cpuW,gpuW,psuW,boardW,gpuFlow,psuFlow,gasCells:count,extrapolated}}
+    diagnostics:{flowError,heatError,lostWatts,residual,sweeps,coherence,cpuR,gpuR,cpuW,gpuW,psuW,boardW,gpuFlow,psuFlow,baffleFaces,baffleWidth,gasCells:count,extrapolated}}
 }

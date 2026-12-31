@@ -28,7 +28,7 @@ function walk(seed,sign,solution){
     const b=solution.velocity(middle), s=norm(b)
     if(!(s>.012))break
     const q=add(p,b,sign*5.4/s)
-    if(!inside(q)||solution.sample(q)==null)break
+    if(!inside(q)||solution.sample(q)==null||solution.intersects(p,q))break
     if(i>6 && gap(q,points[i-6])<11)break
     if(i>10 && gap(q,seed)<5.5)break
     points.push(q)

@@ -1,7 +1,8 @@
-import {defaults,inputs,result,gradeHelp,metrics,zones,loadPanel,showLegend,layerBar,depthBar,distance,configure,reference} from './results.js?v=installed-5060ti'
-import {createView,kind} from './view.js?v=installed-5060ti'
-import parts from './parts.js?v=installed-5060ti'
+import {defaults,inputs,result,gradeHelp,metrics,zones,loadPanel,showLegend,layerBar,depthBar,distance,configure,reference} from './results.js?v=baffle-v1'
+import {createView,kind} from './view.js?v=baffle-v1'
+import parts from './parts.js?v=baffle-v1'
 import icons from './icons.js'
+import {baffle,widthOf} from './baffle.js?v=baffle-v1'
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s))
 // Only action, preset and part keys. Never include plan contents, names or input values.
 function track(target,name='lab_action'){
@@ -17,12 +18,13 @@ const keys=Object.keys(parts),fans=keys.filter(k=>parts[k][4]),caseFans=fans.fil
 const categories=[
  ['机箱风扇','Fan',caseFans],
  ['CPU 散热','Heater',['tower','frontFan','centerFan']],
+ ['风道导流','PanelTop',['baffle']],
  ['主板与核心硬件','CircuitBoard',['board','cpu','ramA','ramB','ssd','shield1','shield2','gpu']],
  ['电源与线材','Cable',['psu','bracket','atx','eps','gpuCable','mains']],
  ['外壳与防尘网','Box',['glass','front','frontFilter','top','topFilter','base','baseFilter','side','handle','feet','io','frame']],
  ['PCIe 挡板','AlignJustify',keys.filter(k=>k.startsWith('slot'))]
 ]
-const init=()=>({version:2,thermal:{...defaults},on:Object.fromEntries(keys.map(k=>[k,!['glass','aux','slot1','slot2'].includes(k)])),slots:[true,true],flip:Object.fromEntries(fans.map(k=>[k,false])),rpm:Object.fromEntries(fans.map(k=>[k,parts[k][4][6]]))})
+const init=()=>({version:4,baffleWidth:baffle.defaultWidth,thermal:{...defaults},on:Object.fromEntries(keys.map(k=>[k,!['glass','aux','slot1','slot2'].includes(k)])),slots:[true,true],flip:Object.fromEntries(fans.map(k=>[k,false])),rpm:Object.fromEntries(fans.map(k=>[k,parts[k][4][6]]))})
 let state=init(),hist=[],future=[],expanded=new Set([0,1]),page='parts',offOnly=false,viewer,saveSpeed={},savedBeforeGPU=null
 const ui={layer:"fluid",axis:1,slice:43,labels:true,tab:"fans",focusZone:null,solution:null,flow:false,dims:false,solo:null,sel:null,spread:0,spin:false}
 const dirText=k=>({in:'进风',out:'排风',through:state.flip[k]?'向前':'向后'})[kind(k,state)]
@@ -75,7 +77,7 @@ function air(){
     <div class="tipline">点击风向翻转安装，拖动滑块改变假定转速。</div>
     ${caseFans.map(fanRow).join('')}<h3>双塔散热器</h3>${['frontFan','centerFan'].map(fanRow).join('')}
     <p class="explain">顶部与底部按反叶外观暂设进风，后扇暂设排风，可逐把翻转确认。电源按你确认的前进上出，显卡由下方吸气并向散热片边缘排热。RPM 均为假定值。</p>`
-  $('#airPanel').innerHTML=`<button id="compare">${icon('Split')}<b>视频风道对比</b><span>前进风 / 后进风</span>${icon('ChevronRight')}</button>${alerts}${live}`
+  $('#airPanel').innerHTML=`<button id="compare">${icon('Split')}<b>视频风道对比</b><span>前进风 / 后进风</span>${icon('ChevronRight')}</button><div class="baffleControl"><div><b>斜引流挡板</b><small>按红线定位 · 局部分隔上下气流</small></div><button class="line" data-toggle="baffle" aria-pressed="${state.on.baffle}">${state.on.baffle?'拆下挡板':'安装挡板'}</button></div><label class="baffleWidth"><span>挡板宽度（纵深）</span><input aria-label="挡板宽度" type="range" data-baffle-width="true" min="${baffle.minWidth}" max="${baffle.maxWidth}" step="5" value="${state.baffleWidth}" ${state.on.baffle?'':'disabled'}><output>${state.baffleWidth} mm</output></label>${alerts}${live}`
 }
 function thermalUI(){
   const active=ui.flow&&page==='air'
@@ -207,7 +209,7 @@ $('#removed').onclick=$('#offOnly').onclick=()=>{offOnly=!offOnly;$('#query').va
 $('#undo').onclick=()=>undo();$('#redo').onclick=()=>undo(true)
 $('#reset').onclick=()=>{
   change(()=>{state=init();ui.sel=null;unclutter();ui.dims=ui.spin=false;page='parts';offOnly=false;$('#query').value='';expanded=new Set([0,1])})
-  $('#list').scrollTop=0;fit();tip('已还原照片装机，可撤销')
+  $('#list').scrollTop=0;fit();tip('已还原含挡板的基准布局，可撤销')
   track('reset')
 }
 $('#plus').onclick=()=>viewer.zoom(.8);$('#minus').onclick=()=>viewer.zoom(1.25)
@@ -277,12 +279,13 @@ $('aside').addEventListener('click',e=>{
 })
 let rpmPrev,sliding
 $('#airPanel').oninput=e=>{
-  const {speed,heat}=e.target.dataset
-  if(!speed&&!heat)return
+  const {speed,heat,baffleWidth}=e.target.dataset
+  if(!speed&&!heat&&!baffleWidth)return
   rpmPrev??=snapshot()
-  if(speed)state.rpm[speed]=+e.target.value
+  if(baffleWidth)state.baffleWidth=widthOf(+e.target.value)
+  else if(speed)state.rpm[speed]=+e.target.value
   else state.thermal[heat]=+e.target.value
-  e.target.nextElementSibling.textContent=e.target.value+(speed?' RPM':heat==='ambient'?' °C':' W')
+  e.target.nextElementSibling.textContent=e.target.value+(baffleWidth?' mm':speed?' RPM':heat==='ambient'?' °C':' W')
   clearTimeout(sliding)
   sliding=setTimeout(()=>{
     if(page!=='air')return
@@ -294,7 +297,7 @@ $('#airPanel').oninput=e=>{
 }
 $('#airPanel').onchange=e=>{
   if(rpmPrev){
-    if(rpmPrev!==snapshot())track(e.target.dataset.speed?'fan_speed':'power')
+    if(rpmPrev!==snapshot())track(e.target.dataset.baffleWidth?'baffle_width':e.target.dataset.speed?'fan_speed':'power')
     clearTimeout(sliding);remember(rpmPrev);rpmPrev=null;refresh()
   }
 }
@@ -383,7 +386,9 @@ $('#save').onclick=()=>{
 }
 function loadPlan(data){
   const next=init()
+  next.baffleWidth=widthOf(data?.baffleWidth)
   for(const k of keys){
+    if(k==='baffle'&&data?.on?.baffle===undefined){next.on.baffle=false;continue}
     if(k==='top3'&&data?.on?.top3===undefined){next.on.top3=false;continue}
     if(k==='gpuCable'&&data?.on?.gpuCable===undefined){next.on.gpuCable=!!data?.on?.gpu;continue}
     if(typeof data?.on?.[k]!=='boolean')throw Error()
@@ -416,7 +421,7 @@ $('#upload').onchange=async e=>{
   catch{dlg.close();tip('无法载入，请使用本页导出的 JSON 配置')}
 }
 $('#help').onclick=()=>modal('使用说明与建模依据',`<h3>如何拆装</h3><p>点选模型或清单中的配件，使用「拆下」或「装上」。双击实物可单独查看，也可以搜索被遮挡的 CPU、内存和固态硬盘。透明玻璃允许穿透点选，请从清单拆装。显卡会占用两个挡板位。其余部件可自由组合，未强制机械装配次序。</p>
-<h3>本次装机</h3><p>已安装技嘉 RTX 5060 Ti WINDFORCE MAX OC 8G，外形按厂商 208 × 120 × 40 mm，双风扇、单 8 针供电，顶部 3 把、底部 3 把风扇。电源前进风、顶部排风。GPU 散热器及线材细节按照片近似。<a href="https://www.gigabyte.com/Graphics-Card/GV-N506TWF2MAX-OC-8GD/sp" target="_blank" rel="noopener">技嘉官方规格</a></p>
+<h3>斜引流挡板</h3><p>按红线位置估算，挡板从主板右侧斜向电源支架，两端折边。展开约 95 mm，纵深默认 160 mm，可用滑动条在 20–180 mm 调节，厚 1.6 mm。挡板局部分隔上下气流，边缘仍有间隙。风道页可直接安装、拆下，拆装或调宽都会重新计算气流、温度与评分。薄板通过封闭穿板网格面处理，未求解板材导热。</p><h3>本次装机</h3><p>已安装技嘉 RTX 5060 Ti WINDFORCE MAX OC 8G，外形按厂商 208 × 120 × 40 mm，双风扇、单 8 针供电，顶部 3 把、底部 3 把风扇。电源前进风、顶部排风。GPU 散热器及线材细节按照片近似。<a href="https://www.gigabyte.com/Graphics-Card/GV-N506TWF2MAX-OC-8GD/sp" target="_blank" rel="noopener">技嘉官方规格</a></p>
 <h3>怎样对比风道</h3><p>点击进排风标签翻转风扇。照片不能完全确认气流方向，顶部、底部暂按反叶进风、后扇暂按排风。顶部前扇进风可能与电源出风相向，使用「下进上出」与「实机布局」对比。测试封箱时请装上玻璃。保存、切换方案或撤销可以恢复每次调整。</p>
 <h3>尺寸与误差</h3><p>采用毫米实尺。机身长宽高 425 × 225 × 425 mm，含提手、脚座和突出件 438.5 × 225 × 492.1 mm。以厂商标称外形、公开三维文件和装机照为依据。未实测的孔位、线束、风扇细节和零件间距为近似值。单件尺寸显示建模包围盒，可能含附件。</p>
 <h3>如何读图</h3><p>流体模式下，流动的亮线代表空气，颜色代表温度。热切片会增强温度颜色并显示平面内的速度方向，悬停查看该位置的空气估温。用下方滑块沿 X、Y、Z 方向切开机箱。区域标签给出单点或附近网格平均值。点击「风道散热指数」查看公式与明细。</p>

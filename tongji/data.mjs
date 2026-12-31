@@ -22,7 +22,7 @@ export const labActions = {
   fans:'风扇设置', load:'热负载设置', zones:'各区温度', score:'散热指数详情', compare:'视频风道对比',
   explode:'爆炸视图', measure:'查看尺寸', save:'保存方案', restore:'载入方案', export:'导出方案',
   import:'导入方案', snapshot:'保存截图', reset:'还原装机', fan_flip:'翻转风扇', fan_speed:'调节转速',
-  power:'调整热负载', slice:'调整切片'
+  power:'调整热负载', slice:'调整切片', baffle_width:'调节挡板宽度'
 };
 export const labPresets = { photo:'照片风向', up:'下进上出', mix:'前进后出', back:'后方进风', front:'视频 A · 前进风' };
 export const partNames = Object.fromEntries(Object.entries(parts).map(([key,[name]]) => [key,name]));
