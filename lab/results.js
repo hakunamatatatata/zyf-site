@@ -1,7 +1,7 @@
-import {solve} from './flow.js?v=installed-5060ti'
-import parts from './parts.js?v=installed-5060ti'
+import {solve} from './flow.js?v=baffle-v1'
+import parts from './parts.js?v=baffle-v1'
 import {gradient,tempColor} from './palette.js'
-import {drawComparison} from './comparison.js?v=installed-5060ti'
+import {drawComparison} from './comparison.js?v=baffle-v1'
 const cache=new Map()
 export const defaults={ambient:22,cpu:125,gpu:180,board:25}
 export const inputs=[
@@ -11,7 +11,7 @@ export const inputs=[
   ['board','板载与存储',0,60,1,'W']
 ]
 export function result(state){
-  const key=JSON.stringify([state.on,state.flip,state.rpm,state.thermal])
+  const key=JSON.stringify([state.on,state.flip,state.rpm,state.thermal,state.baffleWidth])
   if(cache.has(key))return cache.get(key)
   const s=solve(state,parts)
   s.grade=grade(s,state)
