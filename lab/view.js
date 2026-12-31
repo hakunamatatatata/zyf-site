@@ -1,13 +1,16 @@
 import * as T from './three.js'
 import {OrbitControls, GLTFLoader, RoomEnvironment} from './three.js'
-import {createParticles} from './particles.js'
-import {heatField,annotate} from './field.js'
+import {createParticles} from './particles.js?v=installed-5060ti'
+import {heatField,annotate} from './field.js?v=installed-5060ti'
 import {contact} from './surface.js'
-import parts from './parts.js'
+import parts from './parts.js?v=installed-5060ti'
+import installedHardware from './hardware.js?v=installed-5060ti'
 const V=(...a)=>new T.Vector3(...a), xyz=([x,y,z])=>V(x,z,-y), $=s=>document.querySelector(s)
 const dirs={home:[.405,.176,1],left:[0,.00001,1],rear:[-1,0,0],front:[1,0,0],top:[0,1,.00004]}
 const fieldColors={in:0x00bcd6,out:0xff6928,through:0x9a82ff}
 export function kind(id,s){
+  if(id==='psuInlet')return 'in'
+  if(id==='psu')return 'out'
   if(id==='frontFan'||id==='centerFan')return 'through'
   return (id==='rear')!==!!s.flip[id]?'out':'in'
 }
@@ -24,7 +27,7 @@ function softShadow(){
 // The .bin is the complete GLB, gzip compressed once for static hosting.
 async function loadAssembly(){
   const status=$('#loading span')
-  const res=await fetch('./model.bin')
+  const res=await fetch('./model.bin?v=installed-5060ti')
   if(!res.ok)throw Error('Model HTTP '+res.status)
   const size=Number(res.headers.get('content-length'))
   const reader=res.body.getReader()
@@ -43,7 +46,17 @@ async function loadAssembly(){
   const raw=compressed
     ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     : await file.arrayBuffer()
-  return (await new GLTFLoader().parseAsync(raw,'')).scene
+  const loader=new GLTFLoader(),original=(await loader.parseAsync(raw,'')).scene
+  // Replace only the updated Blender assemblies. Older cached chassis geometry
+  // stays usable, while the complete native .blend also contains these meshes.
+  const patchBytes=Uint8Array.from(atob(installedHardware),c=>c.charCodeAt(0))
+  const patchRaw=await new Response(new Blob([patchBytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const patch=(await loader.parseAsync(patchRaw,'')).scene
+  const remove=[]
+  original.traverse(o=>{if(['gpu','rear'].includes(o.userData.part_id))remove.push(o)})
+  for(const o of remove)o.removeFromParent()
+  while(patch.children.length)original.add(patch.children[0])
+  return original
 }
 export async function createView(pick,free){
   const host=$('#screen'), scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,1,10000)
@@ -279,7 +292,7 @@ export async function createView(pick,free){
       o.rotation[parts[id][4][3]?'x':'y']+=dt*current.rpm[id]*.004*(d<0?-1:1);sync()
     }
     if(spin||dirty)for(const m of moving){
-      if(spin)m.f=(m.f+dt*current.rpm[m.id]*.135/m.len)%1
+      if(spin)m.f=(m.f+dt*(current.rpm[m.id]??900)*.135/m.len)%1
       m.arrow.position.copy(m.path.getPointAt(m.f))
       m.arrow.quaternion.setFromUnitVectors(axisY,m.path.getTangentAt(m.f))
       sync()
